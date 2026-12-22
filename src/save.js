@@ -1,0 +1,5 @@
+const K = 'usta-aren-3', def = { done: {}, custom: {}, level: 0, music: true, voice: true, unlock: false, trophy: false };
+export const save = { ...def };
+try { Object.assign(save, JSON.parse(localStorage.getItem(K) || '{}')); } catch (_) {}
+export const store = () => { try { localStorage.setItem(K, JSON.stringify(save)); } catch (_) {} };
+export const reset = () => { for (const k of ['done', 'custom']) save[k] = {}; save.trophy = false; store(); };

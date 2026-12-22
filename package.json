@@ -1,0 +1,13 @@
+{
+  "name": "usta-aren-tamirhanesi",
+  "private": true,
+  "scripts": {
+    "build": "node tools/derle.mjs",
+    "start": "python3 -m http.server 8080"
+  },
+  "devDependencies": {
+    "cannon-es": "0.20.0",
+    "esbuild": "0.25.10",
+    "three": "0.180.0"
+  }
+}
