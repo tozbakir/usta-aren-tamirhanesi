@@ -109,7 +109,7 @@ function myGarage(ix) {
 }
 
 // ---- Ebeveyn paneli: 2 saniye basılı tut ----
-function parentBtn() { const b = document.createElement('button'); b.className = 'dg ayar gecici'; b.innerHTML = ICON.gear + '<i></i>'; b.setAttribute('aria-label', 'Ebeveyn ayarları (basılı tut)'); $('#arayuz').append(b); let t; const off = () => { clearTimeout(t); b.classList.remove('tut'); }; b.addEventListener('pointerdown', e => { e.preventDefault(); b.classList.add('tut'); t = setTimeout(() => { off(); panel(); }, 1500); }); for (const x of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(x, off); }
+function parentBtn() { const b = document.createElement('button'); b.className = 'dg ayar gecici'; b.innerHTML = ICON.gear + '<i></i>'; b.setAttribute('aria-label', 'Ebeveyn ayarları (basılı tut)'); $('#arayuz').append(b); let t; const off = () => { clearTimeout(t); b.classList.remove('tut'); }; b.addEventListener('pointerdown', e => { e.preventDefault(); clearTimeout(t); b.classList.add('tut'); t = setTimeout(() => { off(); panel(); }, 1500); }); for (const x of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(x, off); }
 function panel() {
   const p = $('#panel'); p.innerHTML = ''; p.classList.add('acik'); let sure = false; const draw = () => {
     const y = p.firstChild?.scrollTop || 0;

@@ -211,8 +211,8 @@ function loop(now) {
   if (raw < .25 && ++frames > 60) {
     slow = slow ? slow * .95 + raw * .05 : raw;
     if (frames > 160 && slow > .027 && !capped && (before || dpr > 1)) {
-      if (before && slow > before * .92) { capped = true; dpr = Math.min(dpr + .25, devicePixelRatio || 1, 2); resize(); frames = slow = 0; }
-      else if (dpr > 1) { before = slow; dpr = Math.max(1, dpr - .25); resize(); frames = slow = 0; } else capped = true;
+      if (before && slow > before * .92) { capped = true; dpr = Math.min(dpr + .25, devicePixelRatio || 1, 2); resize(); renderer.render(scene, camera); frames = slow = 0; }
+      else if (dpr > 1) { before = slow; dpr = Math.max(1, dpr - .25); resize(); renderer.render(scene, camera); frames = slow = 0; } else capped = true;
     } else if (frames > 200 && slow > (capped ? .042 : .034)) key.castShadow = false;
   }
 }

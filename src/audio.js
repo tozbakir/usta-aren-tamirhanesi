@@ -16,11 +16,14 @@ export function unlock() {
 addEventListener('pointerdown', unlock, true); addEventListener('pointerup', unlock, true);
 document.addEventListener('visibilitychange', () => { if (!ctx) return; document.hidden ? ctx.suspend() : ctx.resume().catch(() => {}); });
 
+// Bütün sesler sıkıştırılmış halde hazır durur, yalnız son 24'ü açılmış tutulur: tablette bellek dolmasın
+const raw = new Map();
+const bytes = id => { if (!raw.has(id)) raw.set(id, fetch(`voices/${id}.mp3`).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).catch(() => { raw.delete(id); return null; })); return raw.get(id); };
 const load = id => {
-  if (!bufs.has(id)) bufs.set(id, fetch(`voices/${id}.mp3`).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((ok, no) => ctx.decodeAudioData(b, ok, no))).catch(() => { bufs.delete(id); return null; }));
+  if (!bufs.has(id)) { bufs.set(id, bytes(id).then(b => { if (!b) throw 0; return new Promise((ok, no) => ctx.decodeAudioData(b.slice(0), ok, no)); }).catch(() => { bufs.delete(id); return null; })); if (bufs.size > 24) bufs.delete(bufs.keys().next().value); }
   return bufs.get(id);
 };
-async function preload() { const ids = Object.keys(LINES).sort((a, b) => LINES[a].length - LINES[b].length); for (let i = 0; i < ids.length; i += 6) await Promise.all(ids.slice(i, i + 6).map(load)); }
+async function preload() { const ids = Object.keys(LINES).sort((a, b) => LINES[a].length - LINES[b].length); for (let i = 0; i < ids.length; i += 6) await Promise.all(ids.slice(i, i + 6).map(bytes)); }
 const setTalk = (on, id = null) => { talk.on = on; talk.id = id; talk.onChange?.(on, id); if (ctx) music.gain.setTargetAtTime(save.music ? (on ? .07 : .17) : 0, ctx.currentTime, .15); };
 export function hush() { token++; if (cur) { try { cur.stop ? cur.stop() : cur.pause(); } catch (_) {} cur = null; } setTalk(false); }
 export function say(...ids) {
@@ -30,7 +33,7 @@ export function say(...ids) {
 async function one(id, my) {
   const est = 500 + (LINES[id] || '').length * 65; setTalk(true, id); if (window.__fast) { (window.__said ||= []).push(id); return new Promise(r => setTimeout(r, 5)); }
   if (!save.voice || !ctx) return new Promise(r => setTimeout(r, Math.min(est, 2200)));
-  const b = await load(id); if (my !== token) return;
+  const b = await Promise.race([load(id), new Promise(r => setTimeout(r, 2500))]); if (my !== token) return; cur?.pause?.();
   return new Promise(res => {
     // Her durumda biter: ses hiç başlamasa da oyun takılmaz
     let left = (b ? b.duration * 1000 : est) + 700, t; const tick = () => { if (!document.hidden) left -= 250; if (left <= 0) res(); else t = setTimeout(tick, 250); }; t = setTimeout(tick, 250); const done = () => { clearTimeout(t); res(); };

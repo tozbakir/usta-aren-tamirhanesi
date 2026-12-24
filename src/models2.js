@@ -27,9 +27,9 @@ Object.assign(VEH, {
     const boom = grp(g, [-.55, 1.35, 0], [0, 0, 2.55]); for (const s of [-1, 1]) rbox(2.55, .17, .15, .07, gold, [1.2, 0, s * (.32)], null, boom); for (let i = 0; i < 4; i++) cyl(.05, .05, .66, steel, [.35 + i * .6, 0, 0], [1.571, 0, 0], boom); cyl(.17, .17, .84, dark, [2.4, 0, 0], [1.571, 0, 0], boom); cyl(.24, .24, .9, steel, [-.3, 1.55, 0], [1.571, 0, 0], g);
     const hook = grp(g, [-2.55, 2.68, 0]); const rope = cyl(.03, .03, 1, dark, [0, -.5, 0], null, hook, 8), hk = grp(hook, [0, -1, 0]); sph(.13, red, [0, 0, 0], null, hk); tor(.17, .055, chrome, [0, -.27, 0], [0, 0, 2.6], hk, 4.4);
     g.userData.setHook = l => { rope.scale.y = l; rope.position.y = -l / 2; hk.position.y = -l; }; g.userData.setHook(.75); g.userData.hook = hk;
-    const sir = grp(g, [1.15, 2.72, 0]); rbox(.34, .1, 1.1, .05, chrome, [0, 0, 0], null, sir); g.userData.siren = [-1, 1].map(s => { const m = new THREE.MeshStandardMaterial({ color: 0xff9a1f, emissive: 0xff8b00, emissiveIntensity: .5, roughness: .2 }); rbox(.26, .22, .42, .1, m, [0, .13, s * .27], null, sir); return m; });
+    const sir = grp(g, [1.42, 2.72, 0]); rbox(.34, .1, 1.1, .05, chrome, [0, 0, 0], null, sir); g.userData.siren = [-1, 1].map(s => { const m = new THREE.MeshStandardMaterial({ color: 0xff9a1f, emissive: 0xff8b00, emissiveIntensity: .5, roughness: .2 }); rbox(.26, .22, .42, .1, m, [0, .13, s * .27], null, sir); return m; });
     wheelsFor(g, [[1.38, .95], [-1.45, .95], [1.38, -.95], [-1.45, -.95]], .64, .5, 0xfff3dc);
-    return { eyes: face(g, 1.98, 1.93, .32, .335, P, 0x7a4fd0, 1.18, .72, 2.255), roof: [.78, 2.72, 0], color: 0xff7a1a };
+    return { eyes: face(g, 1.98, 1.93, .32, .335, P, 0x7a4fd0, 1.18, .72, 2.255), roof: [.62, 2.72, 0], color: 0xff7a1a };
   },
   fon(g, P) {
     cyl(.95, 1.05, .2, dark, [-.35, .12, 0], null, g, 40); ext(prof([[-.75, .2], [.05, .2], [.15, 1.7], [-.85, 1.7]], .2), .55, .14, P, [0, 0, 0], null, g);
