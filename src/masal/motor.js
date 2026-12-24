@@ -95,7 +95,8 @@ export function dunyaKur(ayar = {}) {
     u.hiz += (kh - u.hiz) * Math.min(1, dt * 10); const kr = o.kedibaSerbest ? null : kh > .1 || kHava ? Math.sign(Kb.position.x - kx || 1) * 1.2 : P.x > Kb.position.x ? .5 : -.5; if (kr !== null) Kb.rotation.y += (kr - Kb.rotation.y) * Math.min(1, dt * 9); u.talking = talk.on;
     f.tick(dt, t); u.tick(dt, t); kamera(dt); toplama(dt, t);
     // Uzun süre kımıldamazsa Kediba nazikçe çağırır
-    if (o.kol && !talk.on) { bos = P.bas || P.git !== null || P.hava || o.mod === 'kay' ? 0 : bos + dt; if (bos > 11) { bos = -8; cue(kenarda(P.yon) && !kenarda(P.yon).bitisik ? 'm_zipla' : 'm_gel'); hop(Kb, .3); } }
+    if (o.kol && !talk.on) { bos = P.bas || P.git !== null || P.hava || o.mod === 'kay' ? 0 : bos + dt; // sonraki tekrarları ui.js yapar
+      if (bos > 6.5) { bos = -1e9; instruct(kenarda(P.yon) && !kenarda(P.yon).bitisik ? 'm_zipla' : 'm_gel'); hop(Kb, .3); } }
     dug?.classList.toggle('cagir', bekle > .3 || (!!kIleri && !kIleri.bitti));
   });
   const kGit = h => { kIleri = { yon: P.yon, ax: P.x, p: h.p }; const gen = h.p.x1 - h.p.x0, bx = sin(h.p.x0 + .35, h.x + P.yon * 1.1, Math.max(h.p.x0 + .35, h.p.x1 - .35)); kHava = { t: 0, a: Kb.position.clone(), b: V(gen < 1.6 ? h.x : bx, h.y, -.5) }; Kb.userData.hava = true; sfx.meow(); if (kenarSay++ < 2) setTimeout(() => K.scope === S && !talk.on && cue('m_zipla'), 700); };
@@ -153,7 +154,7 @@ export function dunyaKur(ayar = {}) {
   // Sürükle bırak: parcalar[i].userData.key ile yuvalar {key, pos(ebeveyne göre)} eşleşir. ad(key) söylenecek ses kimliği
   o.tasi = ({ kok, parcalar, yuvalar, ad, oldu, R = .9, ...ek }) => match({ parent: kok, items: parcalar, slots: yuvalar, say: ad, onPlace: oldu, R, snapZ: ek.snapZ ?? .1, lift: ek.lift ?? .5, ...ek }).then(() => stop());
   // Basılı tut: sn saniye dolunca biter, bırakınca kaldığı yerde bekler. adim(k) 0-1
-  o.basili = (g, sn, adim, { px = 150, birak } = {}) => new Promise(res => { let k = 0, bas = false; ipucu(() => bas ? null : wp(g)); girdi({ down(x, y) { bas = !!nearest(x, y, [g], px); if (bas) sfx.pick(); }, up() { if (bas) birak?.(k); bas = false; }, cancel() { bas = false; } }); const b = every(dt => { if (!bas) return; K.idle.t = 0; k = Math.min(1, k + dt / sn); adim?.(k, dt); if (k >= 1) { b(); stop(); sfx.good(); res(); } }); });
+  o.basili = (g, sn, adim, { px = 150, birak } = {}) => new Promise(res => { let k = 0, bas = false; ipucu(() => bas ? null : Object.assign(wp(g), { tut: 1 })); girdi({ down(x, y) { bas = !!nearest(x, y, [g], px); if (bas) sfx.pick(); }, up() { if (bas) birak?.(k); bas = false; }, cancel() { bas = false; } }); const b = every(dt => { if (!bas) return; K.idle.t = 0; k = Math.min(1, k + dt / sn); adim?.(k, dt); if (k >= 1) { b(); stop(); sfx.good(); res(); } }); });
   // Parmağını gezdir: nesnenin yakınında toplam yol (ekran genişliğinin katı) dolunca biter. adim(k, dx, dy)
   o.surt = (g, yol, adim, { px = 190, yon } = {}) => new Promise(res => { let k = 0, a = null; ipucu(() => { const p = wp(g); return yon === 'y' ? { from: p.clone().add(V(0, .7, 0)), to: p.clone().add(V(0, -.7, 0)) } : { from: p.clone().add(V(-.8, 0, 0)), to: p.clone().add(V(.8, 0, 0)) }; }); girdi({ down(x, y) { a = [x, y]; }, move(x, y) { if (!a) return; const q = toScreen(wp(g)); if (Math.hypot(q.x - x, q.y - y) > px * Math.max(1, Math.min(innerWidth, innerHeight) / 700)) { a = [x, y]; return; } const dx = (x - a[0]) / innerWidth, dy = (y - a[1]) / innerWidth; a = [x, y]; k = Math.min(1, k + Math.hypot(dx, dy) / yol); adim?.(k, dx, dy); if (k >= 1) { stop(); sfx.good(); res(); } }, up() { a = null; }, cancel() { a = null; } }); });
 

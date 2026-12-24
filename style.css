@@ -28,9 +28,9 @@ img{pointer-events:none;-webkit-user-drag:none}
 .yikama .ok{opacity:0;pointer-events:none}
 .balon{width:max-content;pointer-events:auto;top:calc(var(--st) + var(--u)*1.4);left:44%;max-width:min(48vw,calc(var(--u)*58));display:flex;align-items:center;gap:calc(var(--u)*1.2);padding:calc(var(--u)*.5) calc(var(--u)*2.6) calc(var(--u)*.5) calc(var(--u)*.8);background:var(--krem);border-radius:calc(var(--u)*4.5);box-shadow:0 .3em 0 #d9b98a,0 .6em 1.2em rgba(60,25,0,.25);transform:translate(-50%,-160%);transition:transform .4s cubic-bezier(.3,1.5,.5,1)}
 .balon.acik{transform:translate(-50%,0)}
-.balon img{width:calc(var(--u)*7.4);height:calc(var(--u)*7.4);flex:none}
+.balon img{width:calc(var(--u)*9.4);height:calc(var(--u)*9.4);margin:calc(var(--u)*-1) 0;flex:none}
 .balon.konusuyor img{animation:konus .28s ease-in-out infinite alternate}
-@keyframes konus{to{transform:translateY(-6%) rotate(4deg)}}
+@keyframes konus{to{transform:translateY(-9%) rotate(6deg) scale(1.05)}}
 .balon span{font-weight:600;font-size:calc(var(--u)*2.35);line-height:1.18}
 [data-ekran=harita] .balon,[data-ekran=garajim] .balon{left:50%}
 [data-ekran=acilis] .balon{display:none}
@@ -41,7 +41,9 @@ img{pointer-events:none;-webkit-user-drag:none}
 @keyframes pat{0%{transform:scale(0) rotate(-120deg)}}
 .olcer{bottom:calc(var(--sb) + var(--u)*1.6);left:calc(var(--sl) + var(--u)*2);width:26vw;height:calc(var(--u)*2.6);padding:calc(var(--u)*.45);border-radius:9em;background:var(--krem);box-shadow:0 .25em .8em rgba(60,25,0,.3);opacity:0}
 .olcer.acik{opacity:1}.olcer i{display:block;height:100%;border-radius:9em;background:var(--yesil);transform:scaleX(0);transform-origin:left;transition:transform .25s}
-.parmak{top:0;left:0;width:calc(var(--u)*8);opacity:0;transform-origin:35% 5%;transition:opacity .3s;filter:drop-shadow(0 5px 6px rgba(0,0,0,.3))}.parmak.acik{opacity:1}.parmak svg{width:100%;display:block}
+.parmak,.halka{top:0;left:0;opacity:0;pointer-events:none;transition:opacity .25s}.parmak.acik,.halka.acik{opacity:1}
+.parmak{width:0;height:0;z-index:6;filter:drop-shadow(0 6px 7px rgba(60,25,0,.4))}.parmak svg{position:absolute;width:max(84px,calc(var(--u)*13));left:0;top:0;transform:translate(-35.5%,-6%)}.parmak.ters svg{transform:scaleX(-1) translate(64.5%,-6%)}
+.halka{width:0;height:0;z-index:5}.halka::before{content:"";position:absolute;--w:max(84px,calc(var(--u)*13));width:var(--w);height:var(--w);left:calc(var(--w)/-2);top:calc(var(--w)/-2);box-sizing:border-box;border-radius:50%;border:max(6px,calc(var(--u)*.9)) solid #ffd23f;background:rgba(255,240,150,.22);box-shadow:0 0 0 max(3px,calc(var(--u)*.4)) #fff,0 0 calc(var(--u)*3) rgba(255,200,40,.9)}.halka.hedef::before{border-style:dashed;border-color:#3dbb4e}
 .raf{left:50%;bottom:calc(var(--sb) + var(--u)*1.5);display:none;gap:calc(var(--u)*1);transform:translateX(-50%);padding:calc(var(--u)*1);background:rgba(255,246,228,.88);border-radius:calc(var(--u)*4)}
 .raf.acik{display:flex}.oge{background:#fff;box-shadow:none;border-radius:50%;min-width:60px;min-height:60px;width:calc(var(--u)*7.4);height:calc(var(--u)*7.4)}.oge.secili{outline:calc(var(--u)*.6) solid #e2602a}
 .boya{width:80%;height:80%;border-radius:50%;background:radial-gradient(circle at 34% 28%,#fff 0 7%,transparent 16%),var(--r)}

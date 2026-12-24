@@ -1,7 +1,7 @@
 import { LINES } from './lines.js';
 import { say, talk, sfx } from './audio.js';
-import { frameHooks, idle, scope, toScreen, renderer, scene, camera, THREE, time } from './core.js';
-import { makeRobot } from './models.js';
+import { frameHooks, idle, pointer, scope, toScreen, renderer, scene, camera, THREE, time } from './core.js';
+import { makeKediba } from './kediba.js';
 export const $ = s => document.querySelector(s);
 const I = (d, x = '') => `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" ${x}>${d}</svg>`;
 export const ICON = {
@@ -13,15 +13,18 @@ export const ICON = {
 let root; const el = (c, h = '', p = root) => { const e = document.createElement('div'); e.className = c; e.innerHTML = h; p.append(e); return e; };
 export function press(e, f) { let hot = false; e.addEventListener('pointerdown', v => { v.preventDefault(); v.stopPropagation(); hot = true; idle.t = 0; e.classList.add('bas'); }); e.addEventListener('pointerup', v => { e.classList.remove('bas'); if (!hot) return; hot = false; sfx.tap(); f(v); }); for (const t of ['pointercancel', 'pointerleave']) e.addEventListener(t, () => { hot = false; e.classList.remove('bas'); }); return e; }
 export function btn(cls, html, f, label, p) { const b = document.createElement('button'); b.className = 'dg ' + cls; b.innerHTML = html; b.setAttribute('aria-label', label); (p || root).append(b); return press(b, f); }
+// Kediba'nın patisi: çizgili kol, beyaz pati. Ucu (32,6) hedefe değer
+const PATI = '<svg viewBox="0 0 90 120"><path d="M36 52 58 116h26L62 44z" fill="#e79a4e" stroke="#6b3f1a" stroke-width="4" stroke-linejoin="round"/><path d="M46 74l23-8M53 94l23-8" stroke="#db6a24" stroke-width="7" stroke-linecap="round"/><path d="M24 14c0-11 16-11 16 0v16c5-5 13-3 14 3 7-2 12 3 11 10 1 14-7 23-21 24-12 1-20-5-25-15l-7-13c-4-8 5-14 11-7z" fill="#fffaf0" stroke="#6b3f1a" stroke-width="4" stroke-linejoin="round"/><ellipse cx="32" cy="15" rx="4.500" ry="5.500" fill="#ff93a8"/></svg>';
+let rings, yon = [];
 let bubble, pips, hand, portraits = [], toolbar, meter, lastIds = [];
 export function init() {
   root = $('#arayuz');
   bubble = el('balon'); bubble.innerHTML = '<img alt=""><span></span>'; press(bubble, () => { if (!talk.on && lastIds.length) say(...lastIds); });
-  pips = el('adimlar'); toolbar = el('raf'); meter = el('olcer', '<i></i>'); hand = el('parmak', '<svg viewBox="0 0 64 80"><path d="M22 40V13c0-8 12-8 12 0v19c1-4 10-4 11 1 3-3 9-1 9 4 5-2 8 1 8 6v11c0 13-7 21-20 21-9 0-14-4-18-11L12 49c-4-7 4-13 10-9z" fill="#fff" stroke="#5a3319" stroke-width="4" stroke-linejoin="round"/></svg>');
-  talk.onChange = (on, id) => { if (on && id && LINES[id] && !/^(n\d|c_|s_|b_|d_|h_|y_|g_|a_|z_|e_|v_)/.test(id)) { bubble.querySelector('span').textContent = LINES[id]; bubble.classList.add('acik'); } bubble.classList.toggle('konusuyor', on); };
+  pips = el('adimlar'); toolbar = el('raf'); meter = el('olcer', '<i></i>'); rings = [el('halka'), el('halka hedef')]; hand = el('parmak', PATI);
+  talk.onChange = (on, id) => { if (on && id && LINES[id] && !/^(n\d|c_|s_|b_|d_|h_|y_|g_|a_|z_|e_|v_|g2_|g3_)/.test(id)) { bubble.querySelector('span').textContent = LINES[id]; bubble.classList.add('acik'); } bubble.classList.toggle('konusuyor', on); };
   frameHooks.push(tickHint);
 }
-export function shotRobot() { const g = makeRobot(); g.userData.tick(.01, 0); const u = snap(g, [.35, .12, 1], 1.45, 1.13); bubble.querySelector('img').src = u; return u; }
+export function shotKediba() { const g = makeKediba(); g.userData.tick(.01, 0); const u = snap(g, [.2, .06, 1], 1.25, 1.08); bubble.querySelector('img').src = u; return u; }
 // Bir modelin saydam arka planlı küçük resmini üret
 export function snap(obj, dir, size, cy, px = 256) {
   const s = new THREE.Scene(); s.environment = scene.environment; s.environmentIntensity = .7; const k = new THREE.DirectionalLight(0xffe8c8, 2.6); k.position.set(3, 5, 6); const r = new THREE.DirectionalLight(0x9cc8ff, 1.6); r.position.set(-5, 4, -3); s.add(k, r, new THREE.HemisphereLight(0xdcecff, 0xffcf9f, .9), obj);
@@ -30,18 +33,28 @@ export function snap(obj, dir, size, cy, px = 256) {
   const cv = document.createElement('canvas'); cv.width = cv.height = px; cv.getContext('2d').drawImage(renderer.domElement, 0, 0); const u = cv.toDataURL(); renderer.setPixelRatio(pr); renderer.setSize(sz.x, sz.y, false); s.remove(obj); return u;
 }
 // Akış konuşması: kapsam öldüyse çözülmez
-export async function tell(...ids) { const s = scope; lastIds = ids; await say(...ids); if (scope !== s) return new Promise(() => {}); }
+export async function tell(...ids) { const s = scope; lastIds = ids; yon = []; await say(...ids); if (scope !== s) return new Promise(() => {}); }
 export const cue = (...ids) => { say(...ids); };
-export function instruct(...ids) { lastIds = ids; say(...ids); }
-export function clear() { bubble.classList.remove('acik'); pips.innerHTML = ''; toolbar.innerHTML = ''; toolbar.className = 'raf'; meter.classList.remove('acik'); hand.classList.remove('acik'); root.querySelectorAll('.gecici').forEach(e => e.remove()); }
+export function instruct(...ids) { lastIds = yon = ids; same = 0; anlat = 0; say(...ids); }
+export function clear() { bubble.classList.remove('acik'); pips.innerHTML = ''; toolbar.innerHTML = ''; toolbar.className = 'raf'; meter.classList.remove('acik'); hideHint(); yon = []; root.querySelectorAll('.gecici').forEach(e => e.remove()); }
 export function steps(n, at) { pips.innerHTML = ''; for (let i = 0; i < n; i++) { const p = el('adim' + (i < at ? ' tamam' : i === at ? ' simdi' : ''), ICON.star, pips); if (i === at - 1) p.classList.add('yeni'); } }
 export function progress(k) { meter.classList.toggle('acik', k !== null); if (k !== null) meter.firstChild.style.transform = `scaleX(${Math.min(1, k)})`; }
 export function shelf(items, cb, sel) { toolbar.innerHTML = ''; toolbar.classList.add('acik'); items.forEach((it, i) => { const b = btn('oge' + (i === sel ? ' secili' : ''), it.html, () => { toolbar.querySelectorAll('.oge').forEach(x => x.classList.remove('secili')); b.classList.add('secili'); cb(it, i); }, it.label, toolbar); if (it.color) b.style.setProperty('--r', it.color); }); return toolbar; }
 export const hideShelf = () => { toolbar.innerHTML = ''; toolbar.className = 'raf'; };
-let ht = 0;
+// ---- Yardımcı pati ----
+// 3 sn dokunulmazsa, yanlıştan hemen sonra ya da çocuk uzun süre aynı yerde takılırsa görünür
+let ht = 0, same = 0, sx = 0, sy = 0, anlat = 0;
+const hideHint = () => { hand.classList.remove('acik'); rings.forEach(r => r.classList.remove('acik')); ht = 0; };
+const put = (e, x, y, s = 1) => { e.classList.add('acik'); e.style.transform = `translate(${x}px,${y}px) scale(${s})`; };
 function tickHint(dt) {
-  const h = idle.t > (time.t < (idle.help || 0) ? .8 : 5) && scope?.hint && !talk.on ? scope.hint() : null; if (!h) { hand.classList.remove('acik'); ht = 0; return; }
-  ht += dt; const a = toScreen(h.from || h), b = h.to ? toScreen(h.to) : null; let x = a.x, y = a.y, s = 1; const c = ht % 2;
-  if (b) { const k = Math.min(1, Math.max(0, (c - .4) / 1.1)), e = k * k * (3 - 2 * k); x += (b.x - a.x) * e; y += (b.y - a.y) * e; s = c > .2 && c < 1.7 ? .85 : 1; } else s = 1 - .2 * Math.max(0, Math.sin(ht * 6));
-  hand.classList.add('acik'); hand.style.transform = `translate(${x - 22}px,${y - 4}px) scale(${s})`;
+  if (!scope?.hint) { same = 0; return hideHint(); }
+  const h = scope.hint(); if (!h) return hideHint();
+  if ('el' in h && !h.el) return hideHint(); const kut = h.el?.getBoundingClientRect(), a = kut ? { x: kut.left + kut.width / 2, y: kut.top + kut.height / 2 } : toScreen(h.from || h), b = h.to ? toScreen(h.to) : null, clamp = (v, m, q) => Math.max(q, Math.min(m - q, v)); for (const p of [a, b]) if (p) { p.x = clamp(p.x, innerWidth, 24); p.y = clamp(p.y, innerHeight, 24); }
+  if (Math.hypot(a.x - sx, a.y - sy) > innerWidth * .06) { same = 0; sx = a.x; sy = a.y; } else same += dt;
+  const erken = time.t < (idle.help || 0) && idle.t > .8, bos = idle.t > (talk.on ? 5 : 3), takildi = same > 10 && !pointer && idle.t > .5;
+  if (!(erken || bos || takildi)) return hideHint();
+  if (idle.t > 12 + anlat * 14 && yon.length && !talk.on && anlat < 3) { anlat++; const ids = yon; say(...ids); } // yönergeyi yeniden söyle
+  ht += dt; let x = a.x, y = a.y, s = 1; const c = ht % 2.4;
+  if (b) { const k = Math.min(1, Math.max(0, (c - .5) / 1.3)), e = k * k * (3 - 2 * k); x += (b.x - a.x) * e; y += (b.y - a.y) * e; s = c > .3 && c < 2 ? .88 : 1.06; put(rings[1], b.x, b.y, 1 + .1 * Math.sin(ht * 5)); } else { s = h.tut ? (c > .4 && c < 2 ? .84 : 1.06) : 1.06 - .2 * Math.max(0, Math.sin(ht * 6)); rings[1].classList.remove('acik'); }
+  put(rings[0], a.x, a.y, 1 + .14 * Math.sin(ht * 6)); hand.classList.toggle('ters', x > innerWidth * .8); put(hand, x, y, s); if (Math.max(a.y, b ? b.y : 0) > innerHeight - hand.firstElementChild.getBoundingClientRect().height * .8) hand.style.transform += ` rotate(${x > innerWidth * .8 ? 105 : -105}deg)`;
 }

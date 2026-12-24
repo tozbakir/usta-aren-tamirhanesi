@@ -8,10 +8,14 @@ import { $, ICON, btn, press, tell, instruct } from './ui.js';
 import * as G from './games.js';
 import * as F from './finals.js';
 import './models2.js';
+import './models3.js';
 import * as G2 from './games2.js';
 import * as G3 from './games3.js';
 import * as F2 from './finals2.js';
+import * as G4 from './games4.js';
+import * as F3 from './finals3.js';
 import { makeAren } from './aren.js';
+import { makeKediba } from './kediba.js';
 import { save, store, reset } from './save.js';
 import * as MS from './masal/index.js';
 
@@ -20,7 +24,7 @@ const CH = [
   { id: 'kepce', ad: 'Kepçik', renk: '#f2b705', adim: [c => G.sekil(c), c => G.disli(c), c => G.vida(c, { order: 1 }), c => G.boya(c)], son: c => F.kazi(c) },
   { id: 'itfaiye', camur: 1, ad: 'Alev', renk: '#e8283a', adim: [c => G.yika(c), c => G.boru(c), c => G.vida(c), c => G.boya(c)], son: c => F.yangin(c) },
   { id: 'canavar', inik: 1, ad: 'Gürgür', renk: '#35b84b', adim: [c => G.pompa(c), c => G.kablo(c), c => G.oruntu(c), c => G.karistir(c, 'yesil'), c => G.boya(c, 'yesil'), c => susle(c)], son: c => F.surus(c, 'balon') },
-  { id: 'camasir', ev: 1, ad: 'Köpük', renk: '#19a8b8', adim: [c => G.disli(c), c => G.kablo(c), c => G.vida(c, { order: 1 }), c => G.boya(c)], son: c => F.camasir(c) },
+  { id: 'camasir', ev: 1, ad: 'Köpük', renk: '#19a8b8', adim: [c => G.disli(c), c => G.kablo(c), c => G.boya(c)], son: c => F.camasir(c) },
   { id: 'bulasik', ev: 1, ad: 'Şıkır', renk: '#8a4be0', adim: [c => G.boru(c), c => G.sekil(c), c => G.karistir(c, 'mor'), c => G.boya(c, 'mor')], son: c => F.bulasik(c) },
   // 2. ada
   { id: 'araba', ad: 'Fıstık', adim: [c => G3.benzin(c), c => G3.buyuk(c), c => G.boya(c)], son: c => F2.trafik(c) },
@@ -33,10 +37,17 @@ const CH = [
   { id: 'tren', ad: 'Çufçuf', adim: [c => G3.komur(c), c => G3.duygu(c), c => G.boya(c)], son: c => F2.istasyon(c) },
   { id: 'traktor', ad: 'Toprak', adim: [c => G3.saklan(c), c => G3.golge(c), c => G3.cikartma(c)], son: c => F2.tarla(c) },
   { id: 'cop', ad: 'Tombik', adim: [c => G3.farkli(c), c => G3.yarim(c), c => G.boya(c)], son: c => F2.geri(c) },
-  { id: 'roket', ad: 'Işık', adim: [c => G3.cam(c), c => G2.harf(c, c.hard ? 'ROKET' : 'AY'), c => susle(c)], son: c => F2.uzay(c) }
+  { id: 'roket', ad: 'Işık', adim: [c => G3.cam(c), c => c.hard ? G2.harf(c, 'ROKET') : G2.gok(c), c => susle(c)], son: c => F2.uzay(c) },
+  // 4. ada
+  { id: 'top', ad: 'Zıpır', adim: [c => G4.nerede(c), c => G4.pas(c), c => G.boya(c)], son: c => F3.penalti(c) },
+  { id: 'pota', ad: 'Basket', adim: [c => G4.toplar(c), c => G4.yukseklik(c), c => G3.cikartma(c)], son: c => F3.basketAt(c) },
+  { id: 'yaris', ad: 'Rüzgâr', adim: [c => G4.parca(c), c => G4.hizli(c), c => susle(c)], son: c => F3.yaris(c) },
+  { id: 'ambulans', ad: 'Şifa', adim: [c => G4.vucut(c), c => G4.bant(c), c => G.boya(c)], son: c => F3.hastane(c) },
+  { id: 'dis', ev: 1, ad: 'Fırfır', adim: [c => G4.dost(c), c => G4.sira(c), c => G3.cikartma(c)], son: c => F3.fircala(c) },
+  { id: 'kediba', ad: 'Kediba', adim: [c => G4.dikis(c), c => G4.hava(c), c => susle(c)], son: c => F3.uyku(c) }
 ];
 // Adalar: her adanın bölümleri kendi içinde sırayla açılır, adalar arasında serbestçe gezilir
-const ISLES = [{ a: 0, n: 6, ot: 0x8fd46a, kum: 0xf6dda6 }, { a: 6, n: 5, ot: 0xc5d86a, kum: 0xffe0b8 }, { a: 11, n: 5, ot: 0x9ad9b4, kum: 0xe6e0f2 }];
+const ISLES = [{ a: 0, n: 6, ot: 0x8fd46a, kum: 0xf6dda6 }, { a: 6, n: 5, ot: 0xc5d86a, kum: 0xffe0b8 }, { a: 11, n: 5, ot: 0x9ad9b4, kum: 0xe6e0f2 }, { a: 16, n: 6, ot: 0x9ccf74, kum: 0xffdcc4 }];
 const isleOf = i => ISLES.findIndex(q => i < q.a + q.n);
 const thumbs = {}, state = { screen: '' }; const isDone = i => !!save.done[CH[i].id], nextIn = q => { for (let i = q.a; i < q.a + q.n; i++) if (!isDone(i)) return i; return 99; };
 function enter(name) { hush(); UI.clear(); $('#perde').classList.remove('acik'); document.body.classList.remove('yikama'); K.scene.fog = null; const s = newScope(); state.screen = name; document.body.dataset.ekran = name; K.idle.t = 0; K.lightRig([0, 1, 0], 9); return s; }
@@ -47,9 +58,9 @@ const mainBtn = (html, f, cls = '') => btn('ana gecici ' + cls, html, f, 'Devam'
 
 // ---- Açılış ----
 function title() {
-  enter('acilis'); const r = K.scope.root; r.add(garage()); const v = M.makeVehicle('kamyon', save.custom.kamyon), a = makeAren(), b = M.makeRobot(); v.position.set(-.35, .14, -1.7); v.rotation.y = -.75; a.position.set(2.5, .14, 1); a.scale.setScalar(1.25); a.rotation.y = -.25; a.userData.pose = 'wave'; b.position.set(-3, .14, .9); b.scale.setScalar(1.1); b.rotation.y = .35; r.add(v, a, b); live(v); live(a); live(b, true);
+  enter('acilis'); const r = K.scope.root; r.add(garage()); const v = M.makeVehicle('kamyon', save.custom.kamyon), a = makeAren(), b = makeKediba(); v.position.set(-.35, .14, -1.7); v.rotation.y = -.75; a.position.set(2.5, .14, 1); a.scale.setScalar(1.25); a.rotation.y = -.25; a.userData.pose = 'wave'; b.position.set(-2.9, .14, 1.1); b.scale.setScalar(1.45); b.userData.pose = 'wave'; b.rotation.y = .35; r.add(v, a, b); live(v); live(a); live(b, true);
   shot([0, 1.95, 0], [0, .1, 1], 8.6, 5.4, 0); const l = document.createElement('div'); l.className = 'logo gecici'; l.innerHTML = '<b>Usta Aren</b><span>Çılgın Tamirhane</span>'; $('#arayuz').append(l);
-  mainBtn(ICON.play, () => { sfx.win(); say('merhaba').then(() => { if (state.screen !== 'acilis') return; let d; try { d = JSON.parse(sessionStorage.getItem('devam')); sessionStorage.removeItem('devam'); } catch (_) {} d && CH[d[0]] ? chapter(d[0], d[1]) : MS.secim(); }); a.userData.pose = 'cheer'; hop(v, .4); document.querySelector('.ana')?.classList.add('gizli'); }, 'buyuk'); parentBtn();
+  mainBtn(ICON.play, () => { sfx.win(); say('merhaba').then(() => { if (state.screen !== 'acilis') return; let d; try { d = JSON.parse(sessionStorage.getItem('devam')); sessionStorage.removeItem('devam'); } catch (_) {} d && CH[d[0]] ? chapter(d[0], d[1]) : MS.secim(); }); a.userData.pose = 'cheer'; hop(v, .4); document.querySelector('.ana')?.classList.add('gizli'); }, 'buyuk'); K.scope.hint = () => ({ el: document.querySelector('.ana:not(.gizli)') }); parentBtn();
 }
 
 // ---- Harita ----
@@ -60,7 +71,7 @@ function map(to) {
   if (!isles[page]) {
     const g = grp(null); const ring = (w, h, d, y, c, k = 1) => { const s = new THREE.Shape(), n = 40; for (let i = 0; i <= n; i++) { const a = i / n * 6.2832, q = 1 + .06 * Math.sin(a * 3 + 1) + .04 * Math.sin(a * 5); s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * w * q * k, Math.sin(a) * d * q * k); } M.ext(s, h, .25, mat(c, { roughness: .95 }), [0, y, -.8], [-1.571, 0, 0], g); }; ring(9.2, .3, 6, -.75, Q.kum); ring(8.6, .5, 5.4, -.38, Q.ot);
     const pts = ST.map(p => V(p[0], .12, p[1])); const cv = new THREE.CatmullRomCurve3(pts); const rd = M.mesh(new THREE.TubeGeometry(cv, 90, .46, 8), mat(0xffe3ac, { roughness: .95 }), [0, .1, 0], null, g); rd.scale.y = .25; for (let i = 0; i < 44; i++) { const p = cv.getPoint((i + .5) / 44); sph(.07, M.white, [p.x, .25, p.z], [1, .3, 1], g); }
-    for (const [x, z, s, k] of [[-7.4, -.9, 1, 0], [-6.6, -2, .9, 1], [-1.6, -4.7, 1.05, 1], [-.6, -5.4, .9, 0], [3.4, -5, 1, 0], [4.6, -4.7, .85, 1], [7.4, -.4, 1, 0], [6.4, .9, .8, 1], [-7.9, 2.2, .7, 1], [-7.300, 1, .8, 0], [.3, -1.3, .7, 0], [-3.4, 3.3, .6, 1]]) { const t = k ? M.pine(s) : M.tree(s, page === 1 ? [0xffa84a, 0xff8f6a, 0xe8c04a][Math.abs(x * 10 | 0) % 3] : page === 2 ? (x > 0 ? 0xb99be8 : 0x5cc0a0) : x > 3 ? 0xffa84a : 0x5cc05a); t.position.set(x, .1, z); g.add(t); }
+    for (const [x, z, s, k] of [[-7.4, -.9, 1, 0], [-6.6, -2, .9, 1], [-1.6, -4.7, 1.05, 1], [-.6, -5.4, .9, 0], [3.4, -5, 1, 0], [4.6, -4.7, .85, 1], [7.4, -.4, 1, 0], [6.4, .9, .8, 1], [-7.9, 2.2, .7, 1], [-7.300, 1, .8, 0], [.3, -1.3, .7, 0], [-3.4, 3.3, .6, 1]]) { const t = k ? M.pine(s) : M.tree(s, page === 1 ? [0xffa84a, 0xff8f6a, 0xe8c04a][Math.abs(x * 10 | 0) % 3] : page === 2 ? (x > 0 ? 0xb99be8 : 0x5cc0a0) : page === 3 ? [0xff9ab8, 0x7fce57, 0xffc2d4][Math.abs(x * 10 | 0) % 3] : x > 3 ? 0xffa84a : 0x5cc05a); t.position.set(x, .1, z); g.add(t); }
     for (const p of ST) { cyl(1.25, 1.4, .24, M.white, [p[0], .22, p[1]], null, g, 40); }
     const hs = grp(g, [0, 0, 0]); for (const [x, z, c] of [[-1, 1.9, 0xff8b5a], [1.2, 2.8, 0x3fa9ff]]) { rbox(.9, .8, .8, .08, mat(0xfff0d8), [x, .55, z], null, hs); M.mesh(new THREE.ConeGeometry(.8, .6, 4), mat(c), [x, 1.24, z], [0, .785, 0], hs); rbox(.24, .42, .06, .04, mat(0x9a5b32), [x, .36, z + .4], null, hs); } isles[page] = bake(g);
   }
@@ -70,7 +81,7 @@ function map(to) {
     if (i === nx || (nx === 99)) live(v); else { const k = c.id + isDone(i) + JSON.stringify(save.custom[c.id] || {}); if (!baked.has(k)) { v.userData.setMood(isDone(i) ? 1 : 0); v.userData.tick(.01, 0); (() => { for (const q of [...baked.keys()]) if (q.startsWith(c.id)) baked.delete(q); })(), baked.set(k, bake(v)); } g.remove(v); g.add(baked.get(k).clone()); } const e = document.createElement('div'); e.className = 'rozet gecici ' + (isDone(i) ? 'tamam' : open ? 'acik' : 'kilit'); e.innerHTML = isDone(i) ? ICON.star : open ? `<b>${i + 1}</b>` : ICON.lock; $('#arayuz').append(e); g.userData = { i, open, e, v }; return g;
   });
   const lay = () => { if (state.screen !== 'harita') return; for (const p of pads) { const s = toScreen(p.getWorldPosition(V(0, 0, 0)).add(V(0, -.35, 1.35))); p.userData.e.style.transform = `translate(-50%,-50%) translate(${s.x}px,${s.y}px)`; } }; K.scope.onUpdate(lay); if (nx < 99) { const g = pads[nx - Q.a]; K.scope.onUpdate((d, t) => { g.userData.v.position.y = Math.max(0, Math.sin(t * 4)) * .22; }); }
-  K.scope.hint = () => pads[nx < 99 ? nx - Q.a : 0].getWorldPosition(V(0, 0, 0)).add(V(0, .5, 0)); let go = false; K.scope.input = { down(x, y) { if (go) return; const p = nearest(x, y, pads, 130); if (!p) return; if (!p.userData.open) { sfx.nope(); K.wiggle(p, .1); instruct('kilitli'); return; } go = true; sfx.good(); hop(p, .6); wait(.45).then(() => chapter(p.userData.i, save.adim[CH[p.userData.i].id] || 0)); } };
+  K.scope.hint = () => nx < 99 ? pads[nx - Q.a].getWorldPosition(V(0, 0, 0)).add(V(0, .5, 0)) : { el: document.querySelector('.ada.cagir') || document.querySelector('.garajim') }; let go = false; K.scope.input = { down(x, y) { if (go) return; const p = nearest(x, y, pads, 130); if (!p) return; if (!p.userData.open) { sfx.nope(); K.wiggle(p, .1); instruct('kilitli'); return; } go = true; sfx.good(); hop(p, .6); wait(.45).then(() => chapter(p.userData.i, save.adim[CH[p.userData.i].id] || 0)); } };
   home(() => MS.secim());
   if (Object.keys(save.done).length) btn('garajim gecici', `<img src="${thumbs.garaj || ''}" alt="">`, () => myGarage(), 'Garajım'); parentBtn();
   const nav = (d, cls, ad) => { const j = page + d; if (j < 0 || j >= ISLES.length) return; const b = btn('ok ada gecici ' + cls, `<img src="${adaResmi(CH[ISLES[j].a].id)}" alt="">` + ICON.play, () => map(j), ad); if (nx === 99 && ISLES.some((q, m) => (m - page) * d > 0 && nextIn(q) !== 99)) b.classList.add('cagir'); }; nav(-1, 'sol', 'Önceki ada'); nav(1, 'sagok', 'Sonraki ada'); const dt = document.createElement('div'); dt.className = 'adalar gecici'; dt.innerHTML = ISLES.map((_, j) => `<i class="${j === page ? 'simdi' : ''}"></i>`).join(''); $('#arayuz').append(dt);
@@ -92,14 +103,14 @@ const adaResmi = id => thumbs['ada_' + id] ||= (() => { const v = M.makeVehicle(
 const baked = new Map(); // harita için tek parçaya indirilmiş araçlar
 const fade = on => { const e = $('#perde'); e.classList.toggle('acik', on); return new Promise(r => { const s = K.scope; setTimeout(() => K.scope === s && r(), 420); }); };
 async function reward(i, ilk = true) {
-  await fade(true); enter('odul'); fade(false); const r = K.scope.root; r.add(garage()); const v = M.makeVehicle(CH[i].id, save.custom[CH[i].id]), a = makeAren(), b = M.makeRobot(); v.position.set(0, .14, -1.8); v.rotation.y = G.POSE(v); a.position.set(-2.7, .14, 1); b.position.set(2.8, .14, 1); a.scale.setScalar(1.2); a.rotation.y = .25; b.rotation.y = -.3; a.userData.pose = b.userData.pose = 'cheer'; r.add(v, a, b); live(v); live(a); live(b, true);
-  shot([0, 2.6, 0], [0, .1, 1], 8.2, 6.6, 0); const st = grp(r, [0, 4.95, -1.8]); st.add(M.star3(.62)); await pop(st, .9); K.scope.onUpdate((d, t) => { st.rotation.y = Math.sin(t * 1.6) * .5; }); K.confetti(); sfx.win(); sparkle(V(0, 4.9, -1.4), 40); mainBtn(ICON.ok, () => map()); home(() => map()); await tell(ilk ? 'rozet' : 'aferin2'); for (let k = 0; k < 3; k++) { await wait(.7); K.confetti(undefined, 60); }
+  await fade(true); enter('odul'); fade(false); const r = K.scope.root; r.add(garage()); const v = M.makeVehicle(CH[i].id, save.custom[CH[i].id]), a = makeAren(), b = makeKediba(); v.position.set(0, .14, -1.8); v.rotation.y = G.POSE(v); a.position.set(-2.7, .14, 1); b.position.set(2.8, .14, 1); b.scale.setScalar(1.4); a.scale.setScalar(1.2); a.rotation.y = .25; b.rotation.y = -.3; a.userData.pose = b.userData.pose = 'cheer'; r.add(v, a); live(v); live(a); if (CH[i].id !== 'kediba') { r.add(b); live(b, true); } else { v.position.set(1.4, .14, .2); v.scale.setScalar(1.25); }
+  shot([0, 2.6, 0], [0, .1, 1], 8.2, 6.6, 0); const st = grp(r, [0, 4.95, -1.8]); st.add(M.star3(.62)); await pop(st, .9); K.scope.onUpdate((d, t) => { st.rotation.y = Math.sin(t * 1.6) * .5; }); K.confetti(); sfx.win(); sparkle(V(0, 4.9, -1.4), 40); mainBtn(ICON.ok, () => map()); K.scope.hint = () => ({ el: document.querySelector('.ana') }); home(() => map()); await tell(ilk ? 'rozet' : 'aferin2'); for (let k = 0; k < 3; k++) { await wait(.7); K.confetti(undefined, 60); }
 }
 
 // ---- Süsleme ve serbest garaj ----
 const ACC = ['sapka', 'roket', 'dino', 'pervane', 'tac'], AD = { sapka: 'Şapka', roket: 'Roket', dino: 'Dinozor sırtı', pervane: 'Pervane', tac: 'Taç' };
 const accItems = () => ACC.map(k => ({ k, html: `<img src="${thumbs[k]}" alt="">`, label: AD[k] }));
-async function susle(c) { const v = c.veh; await Promise.all([shot([0, 2.1, 0], [.05, .16, 1], 6.6, 5.1), K.rot(v, 'y', G.POSE(v), .6)]); instruct('susle'); await new Promise(res => { let ok; UI.shelf(accItems(), it => { v.userData.accSet(it.k); c.custom.acc = it.k; hop(v, .25); sfx.good(); sparkle(V(0, 3.4, .6), 16); if (!ok) { ok = mainBtn(ICON.ok, () => { ok.remove(); UI.hideShelf(); res(); }, 'sag'); } }); }); }
+async function susle(c) { const v = c.veh; await Promise.all([shot([0, 2.1, 0], [.05, .16, 1], 6.6, 5.1), K.rot(v, 'y', G.POSE(v), .6)]); instruct('susle'); await new Promise(res => { let ok; K.scope.hint = () => ({ el: ok || document.querySelector('.oge') }); UI.shelf(accItems(), it => { v.userData.accSet(it.k); c.custom.acc = it.k; hop(v, .25); sfx.good(); UI.cue('a_' + it.k); sparkle(V(0, 3.4, .6), 16); if (!ok) { ok = mainBtn(ICON.ok, () => { K.scope.hint = null; ok.remove(); UI.hideShelf(); res(); }, 'sag'); } }); }); }
 function myGarage(ix) {
   enter('garajim'); const list = CH.filter(c => save.done[c.id]); let i = Math.max(0, ix ?? list.length - 1); const r = K.scope.root; r.add(garage()); let v, c, tab = 0, washing = false; home(() => map());
   const load = async d => { const id = list[i].id, cu = save.custom[id] ||= {}; if (v) { const o = v; o.userData.speed = 8 * d; await to(o.position, [d * 12, .14, 0], .5, ease.in); o.userData.gone = 1; K.discard(o); } v = M.makeVehicle(id, cu); r.add(v); const me = v; K.scope.onUpdate((dt, t) => { if (!me.userData.gone) me.userData.tick(dt, t); }); v.position.set(-12 * (d || 1), .14, 0); v.rotation.y = G.POSE(v); c = { veh: v, hard: 0, custom: cu, all: save.custom }; await to(v.position, [0, .14, 0], .7, ease.back); };
@@ -107,7 +118,7 @@ function myGarage(ix) {
   if (list.length > 1) { btn('ok sol gecici', ICON.play, () => step(-1), 'Önceki'); btn('ok sagok gecici', ICON.play, () => step(1), 'Sonraki'); }
   const show = () => { const it = tab === 0 ? G.PAL.map(k => ({ k, html: '<b class="boya"></b>', label: k, color: '#' + COLORS[k].toString(16).padStart(6, '0') })) : accItems(); const sel = tab === 0 ? G.PAL.findIndex(k => COLORS[k] === (c.custom.color ?? v.userData.color)) : ACC.indexOf(c.custom.acc); UI.shelf(it, q => { if (busy || washing) return; if (tab === 0) { G.setPaint(v, COLORS[q.k]); c.custom.color = COLORS[q.k]; say('c_' + q.k); } else { c.custom.acc = c.custom.acc === q.k ? null : q.k; v.userData.accSet(c.custom.acc); if (!c.custom.acc) document.querySelectorAll('.oge.secili').forEach(e => e.classList.remove('secili')); } store(); hop(v, .2); sfx.good(); sparkle(V(0, 2.4, 1.4), 14); }, sel); };
   const side = document.createElement('div'); side.className = 'yan gecici'; $('#arayuz').append(side); const T = [btn('', '<b class="boya cok"></b>', () => { tab = 0; show(); }, 'Boya', side), btn('', `<img src="${thumbs.sapka}" alt="">`, () => { tab = 1; show(); }, 'Süs', side), btn('', ICON.horn, () => { sfx.horn(); v && hop(v, .3); }, 'Korna', side)];
-  btn('camur', ICON.mud, async () => { if (busy || washing) return; washing = true; document.body.classList.add('yikama'); UI.hideShelf(); side.classList.add('gizli'); await G.viewAll(v); c.muds = G.addMud(v, 14); sfx.splash(); v.userData.setMood(0); await tell('kirlet'); await G.yika(c); side.classList.remove('gizli'); washing = false; document.body.classList.remove('yikama'); shot([.6, 1.95, 0], [.05, .15, 1], 9.4, 5.4); show(); }, 'Kirlet', side); show(); instruct('garaj');
+  btn('camur', ICON.mud, async () => { if (busy || washing) return; washing = true; document.body.classList.add('yikama'); UI.hideShelf(); side.classList.add('gizli'); await G.viewAll(v); c.muds = G.addMud(v, 14); sfx.splash(); v.userData.setMood(0); await tell('kirlet'); await G.yika(c); side.classList.remove('gizli'); washing = false; document.body.classList.remove('yikama'); shot([.6, 1.95, 0], [.05, .15, 1], 9.4, 5.4); show(); }, 'Kirlet', side); show(); instruct('garaj'); { let dk = 0; K.scope.hint = () => dk ? null : { el: document.querySelector('.raf.acik .oge:not(.secili)') }; $('#arayuz').addEventListener('pointerdown', () => dk = 1, { once: true }); }
 }
 
 // ---- Ebeveyn paneli: 2 saniye basılı tut ----
@@ -116,16 +127,16 @@ function panel() {
   const p = $('#panel'); p.innerHTML = ''; p.classList.add('acik'); let sure = false; const draw = () => {
     const y = p.firstChild?.scrollTop || 0;
     p.innerHTML = '<div class="kutu kaydir"><h2>Ebeveyn ayarları</h2></div>'; const k = p.firstChild, row = (t, d, val, f) => { const e = document.createElement('div'); e.className = 'satir'; e.innerHTML = `<div><b>${t}</b><small>${d}</small></div>`; const b = document.createElement('button'); b.className = 'sec'; b.textContent = val; e.append(b); press(b, () => { f(); store(); draw(); }); k.append(e); };
-    row('Zorluk', 'Kolay: 3-4 yaş. Usta: 5-7 yaş, daha çok parça ve sayı.', save.level ? 'Usta' : 'Kolay', () => save.level = save.level ? 0 : 1); row('Müzik', 'Arka plan müziği', save.music ? 'Açık' : 'Kapalı', () => save.music = !save.music); row('Konuşma', 'Cıvata’nın sesli anlatımı', save.voice ? 'Açık' : 'Kapalı', () => save.voice = !save.voice); row('Bölüm kilitleri', 'Açık olursa istediği bölümü seçebilir', save.unlock ? 'Hepsi açık' : 'Sırayla', () => save.unlock = !save.unlock); row('Baştan başla', 'Bütün rozetleri ve boyaları siler', sure ? 'Emin misin?' : 'Sıfırla', () => { if (sure) { reset(); sure = false; } else sure = true; });
+    row('Zorluk', 'Kolay: 3-4 yaş. Usta: 5-7 yaş, daha çok parça ve sayı.', save.level ? 'Usta' : 'Kolay', () => save.level = save.level ? 0 : 1); row('Müzik', 'Arka plan müziği', save.music ? 'Açık' : 'Kapalı', () => save.music = !save.music); row('Konuşma', 'Kediba’nın sesli anlatımı', save.voice ? 'Açık' : 'Kapalı', () => save.voice = !save.voice); row('Bölüm kilitleri', 'Açık olursa istediği bölümü seçebilir', save.unlock ? 'Hepsi açık' : 'Sırayla', () => save.unlock = !save.unlock); row('Baştan başla', 'Bütün rozetleri ve boyaları siler', sure ? 'Emin misin?' : 'Sıfırla', () => { if (sure) { reset(); sure = false; } else sure = true; });
     const x = document.createElement('button'); x.className = 'kapat'; x.textContent = 'Oyuna dön'; k.append(x); k.scrollTop = y; press(x, () => { p.classList.remove('acik'); if (state.screen === 'harita') map(); else if (state.screen === 'kitap') MS.masalKitabi(); }); }; draw();
 }
 
 MS.baglan({ enter, home, parentBtn, fade, usta: () => map() });
 async function boot() {
   try { await Promise.race([Promise.all([document.fonts.load('800 40px "Baloo 2"', 'Aş1'), document.fonts.load('600 20px "Baloo 2"', 'Aş1')]), new Promise(r => setTimeout(r, 2500))]); } catch (_) {}
-  K.onLost.f = () => { try { if (state.screen === 'bolum') sessionStorage.setItem('devam', JSON.stringify([state.i, state.step || 0])); } catch (_) {} }; UI.init(); UI.shotRobot(); for (const k of ACC) { const a = M.ACC[k](); thumbs[k] = UI.snap(a, [.5, .35, 1], 1.55, .32, 160); } { const v = M.makeVehicle('canavar'); v.rotation.y = -.7; v.userData.tick(.01, 0); thumbs.garaj = UI.snap(v, [0, .15, 1], 4.7, 1.6, 200); }
+  K.onLost.f = () => { try { if (state.screen === 'bolum') sessionStorage.setItem('devam', JSON.stringify([state.i, state.step || 0])); } catch (_) {} }; UI.init(); UI.shotKediba(); for (const k of ACC) { const a = M.ACC[k](); thumbs[k] = UI.snap(a, [.5, .35, 1], 1.55, .32, 160); } { const v = M.makeVehicle('canavar'); v.rotation.y = -.7; v.userData.tick(.01, 0); thumbs.garaj = UI.snap(v, [0, .15, 1], 4.7, 1.6, 200); }
   title(); K.start(); $('#yukleniyor').classList.add('bitti'); if ('serviceWorker' in navigator && isSecureContext && /^http/.test(location.protocol)) { const sw = navigator.serviceWorker; sw.register('sw.js', { updateViaCache: 'none' }).then(r => { const sor = () => r.update().catch(() => {}); sor(); addEventListener('visibilitychange', () => document.hidden || state.screen === 'bolum' || sor()); return sw.ready; }).then(r => setTimeout(() => r.active.postMessage('sesler'), 4000)).catch(() => {}); }
 }
 boot().catch(e => { $('#yukleniyor').textContent = 'Oyun açılamadı. Sayfayı yenileyin.'; console.error(e); });
 // Otomatik test kancası
-if (new URLSearchParams(location.search).has('test')) window.__t = { K, CH, G, F, G2, G3, F2, save, state, map, chapter, title, myGarage, reward, talk, panel, THREE, makeAren, M, MS };
+if (new URLSearchParams(location.search).has('test')) window.__t = { K, CH, G, F, G2, G3, F2, G4, F3, save, state, map, chapter, title, myGarage, reward, talk, panel, THREE, makeAren, makeKediba, M, MS };

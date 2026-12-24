@@ -59,7 +59,7 @@ export function bake(g) {
   g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert(), by = new Map(), out = new THREE.Group();
   g.traverseVisible(o => {
     if (!o.isMesh) return; let q = o.geometry.clone(); if (q.index) q = q.toNonIndexed();
-    for (const k of Object.keys(q.attributes)) if (!['position', 'normal', 'uv'].includes(k)) q.deleteAttribute(k);
+    for (const k of Object.keys(q.attributes)) if (!['position', 'normal', 'uv', o.material.vertexColors && 'color'].includes(k)) q.deleteAttribute(k);
     q.applyMatrix4(inv.clone().multiply(o.matrixWorld)); (by.get(o.material) || by.set(o.material, []).get(o.material)).push(q);
   });
   for (const [m, l] of by) { const o = new THREE.Mesh(mergeGeometries(l), m); o.castShadow = !m.transparent; o.receiveShadow = true; out.add(o); }
@@ -114,18 +114,6 @@ export function alive(root, eyes, mo) {
     for (const e of eyes) { e.userData.set(o); e.userData.ball.rotation.set(-cur.y, cur.x, 0); }
     if (mo) { mo.userData.talk = f.talking ? .25 + .5 * Math.abs(Math.sin(t * 11) * Math.sin(t * 6.3)) : 0; mo.userData.upd(); }
   };
-}
-
-// ---------- Robot Cıvata ----------
-export function makeRobot() {
-  const g = new THREE.Group(), b = grp(g, [0, .75, 0]), tq = new THREE.MeshPhysicalMaterial({ color: 0x21c3c0, roughness: .35, clearcoat: 1 }), cr = mat(0xfff3dc, { roughness: .45 });
-  const head = grp(b, [0, .42, 0]); rbox(1.02, .78, .74, .3, tq, [0, .3, 0], null, head); rbox(.84, .56, .2, .22, mat(0x20304e, { roughness: .2 }), [0, .3, .31], null, head);
-  const eyes = []; for (const s of [-1, 1]) { const e = eye(.15, 0x1fb6e8, tq); e.position.set(s * .19, .36, .36); head.add(e); eyes.push(e); cyl(.16, .16, .12, gold, [s * .54, .3, 0], [0, 0, 1.571], head, 6); }
-  const mo = mouth(.26); mo.position.set(0, .16, .425); head.add(mo); cyl(.03, .03, .2, steel, [0, .76, 0], null, head); const nut = cyl(.1, .1, .1, gold, [0, .88, 0], [1.571, 0, 0], head, 6);
-  sph(.36, cr, [0, 0, 0], [1, 1, .85], b); sph(.1, red, [0, .02, .29], [1, 1, .4], b); cyl(.16, .09, .16, steel, [0, -.36, 0], null, b); const fl = mesh(new THREE.ConeGeometry(.1, .24, 14), mat(0xffc04a, { emissive: 0xff8b1f, emissiveIntensity: 1.2 }), [0, -.54, 0], [Math.PI, 0, 0], b); fl.castShadow = false;
-  const arms = [-1, 1].map(s => { const a = grp(b, [s * .37, .1, 0], [0, 0, s * .5]); cap(.055, .22, steel, [0, -.16, 0], null, a); tor(.085, .035, gold, [0, -.4, 0], [0, 0, 2.4], a, 4.6); return a; });
-  alive(g, eyes, mo); const f = g.userData, base = f.tick;
-  f.tick = (dt, t) => { base(dt, t); b.position.y = .82 + Math.sin(t * 2.2) * .06; b.rotation.z = Math.sin(t * 1.5) * .04; nut.rotation.z = t * 1.5; fl.scale.y = 1 + Math.sin(t * 30) * .15; const c = f.pose === 'cheer'; arms.forEach((a, i) => a.rotation.z = (i ? 1 : -1) * ((c ? 2.5 : .5) + Math.sin(t * (c ? 12 : 2)) * .15)); }; return g;
 }
 
 // ---------- Araçlar: ön taraf +x ----------
