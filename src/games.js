@@ -12,11 +12,51 @@ export const wp = o => o.getWorldPosition(new THREE.Vector3());
 const root = () => K.scope.root, every = f => K.scope.onUpdate(f), input = i => { K.scope.input = i; }, hint = f => { K.scope.hint = f; };
 export const stop = () => { input(null); hint(null); };
 let nopeAt = 0; export const nope = (...ids) => { K.idle.help = K.time.t + 6; sfx.nope(); if (K.time.t - nopeAt > 3) { nopeAt = K.time.t; cue(...(ids.length ? ids : ['olmadi' + (1 + rnd(2))])); } };
+
+// ---- Çizim yükü yardımcıları ----
+// [parça, matris] listesini tek sıralı geometriye yazar; ara kopya çıkarmaz
+function kaynat(l, uv) {
+  let n = 0, m = 0; for (const [{ geometry: g }] of l) { const c = g.attributes.position.count; n += c; m += g.index ? g.index.count : c; }
+  const P = new Float32Array(n * 3), N = new Float32Array(n * 3), U = uv && new Float32Array(n * 2), I = n > 65535 ? new Uint32Array(m) : new Uint16Array(m), nm = new THREE.Matrix3(); let a = 0, b = 0;
+  for (const [{ geometry: g }, w] of l) {
+    const p = g.attributes.position.array, q = g.attributes.normal.array, x = g.index?.array, c = p.length / 3, r = x ? x.length : c, e = w.elements, h = nm.getNormalMatrix(w).elements;
+    for (let i = 0, j = a * 3; i < p.length; i += 3, j += 3) {
+      const X = p[i], Y = p[i + 1], Z = p[i + 2]; P[j] = e[0] * X + e[4] * Y + e[8] * Z + e[12]; P[j + 1] = e[1] * X + e[5] * Y + e[9] * Z + e[13]; P[j + 2] = e[2] * X + e[6] * Y + e[10] * Z + e[14];
+      const A = q[i], B = q[i + 1], C = q[i + 2], u = h[0] * A + h[3] * B + h[6] * C, v = h[1] * A + h[4] * B + h[7] * C, y = h[2] * A + h[5] * B + h[8] * C, z = 1 / (Math.sqrt(u * u + v * v + y * y) || 1); N[j] = u * z; N[j + 1] = v * z; N[j + 2] = y * z;
+    }
+    if (U) U.set(g.attributes.uv.array, a * 2); for (let i = 0; i < r; i++) I[b + i] = a + (x ? x[i] : i); a += c; b += r;
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); if (U) g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); return g.setIndex(new THREE.BufferAttribute(I, 1));
+}
+// Grubun durağan parçalarını malzeme başına tek çizime indirir. Kendi canlanan alt parçalar (göz, ağız, `ayri` işaretliler), saydamlar ve yazılar yerinde kalır.
+// `hepsi`: gözü ağzı bu sahnede hiç oynamayan dostlar için onlar da birleşir.
+export function topla(g, hepsi) {
+  const by = new Map(), gez = (o, m) => { for (const q of o.children) { const u = q.userData; if (u.ayri || (!hepsi && (u.set || u.upd || u.tick)) || !q.visible) continue; q.updateMatrix(); const w = m.clone().multiply(q.matrix), a = q.material; if (q.isMesh && !q.isInstancedMesh && !a.transparent) { const k = a.uuid + q.castShadow + q.receiveShadow; (by.get(k) || by.set(k, []).get(k)).push([q, w]); } gez(q, w); } };
+  gez(g, new THREE.Matrix4()); for (const l of by.values()) {
+    if (l.length < 2) continue; const q = l[0][0], o = new THREE.Mesh(kaynat(l, !!q.material.map), q.material);
+    o.castShadow = q.castShadow; o.receiveShadow = q.receiveShadow; for (const [p] of l) { for (const c of [...p.children]) p.parent.attach(c); p.removeFromParent(); } g.add(o);
+  } return g;
+}
+// Aynı hızla kayan eş aralıklı parçalar (yol çizgisi, bordür) tek model olur, bir aralık dolunca başa sarar
+export function kayan(parent, parcalar, eksen, yon, aralik) { const g = grp(null); g.add(...parcalar); topla(g); parent.add(g); let o = 0; return d => { o = (o + d) % aralik; g.position[eksen] = o * yon; }; }
+export const yolCizgisi = p => kayan(p, Array.from({ length: 15 }, (_, i) => { const d = rbox(1.5, .03, .18, .01, M.white, [-20 + i * 3, .03, 0]); d.castShadow = false; return d; }), 'x', -1, 3);
+// Oyun boyunca tekrar tekrar doğan parçaların geometrisi bir kez kurulur ve ekran kartında kalır
+const ORT = new Map(); export const ort = (k, f) => { let g = ORT.get(k); if (!g) { g = f(); g.userData.ortak = true; ORT.set(k, g); } return g; };
+export const kutu = (w, h, d, r, m, p, g) => M.mesh(ort([w, h, d, r].join(), () => rbox(w, h, d, r, m).geometry), m, p, null, g);
+// Her karede değişen boru: tampon yeniden ayrılmaz, köşeler yerinde güncellenir
+export function yenile(o, g) { const a = o.geometry.attributes, b = g.attributes; if (a.position?.count !== b.position.count) { o.geometry.dispose(); o.geometry = g; return; } for (const k of ['position', 'normal']) { a[k].copyArray(b[k].array); a[k].needsUpdate = true; } o.geometry.boundingSphere = null; }
+// İpucu her karede sorulur; pahalı aramayı saniyede birkaç kez yapmak yeter
+export const seyrek = f => { let t = -1, v; return () => { if (K.time.t - t > .15) { t = K.time.t; v = f(); } return v; }; };
+// Açık havada sis bütün gölgelendiricileri değiştirir: bölüm başında arka planda derlenir ki macera açılırken beklemesin
+let sisli; function sisIsit(v) {
+  if (sisli) return; sisli = 1; const g = grp(null), b = o => M.mesh(ort('nokta', () => new THREE.BoxGeometry(.01, .01, .01)), new THREE.MeshBasicMaterial(o), [0, 0, 0], null, g); b({ color: 0xffffff }); b({ color: 0xffffff, toneMapped: false }); const l = label(''); g.add(l, M.skyDome()); cyl(1, 1, 1, new THREE.MeshPhysicalMaterial({ clearcoat: 1 }), [0, 0, 0], null, g); cyl(1, 1, 1, M.glass, [0, 0, 0], null, g); for (const m of [M.white, new THREE.MeshStandardMaterial({ side: THREE.DoubleSide })]) cyl(1, 1, 1, m, [0, 0, 0], null, g);
+  const f = K.scene.fog; K.scene.fog = new THREE.Fog(0xffffff, 1, 2); for (const o of [g, v, ...K.scene.children.filter(q => q.isInstancedMesh)]) K.renderer.compile(o, K.camera, K.scene); K.scene.fog = f;
+}
 const turn = (v, a) => K.rot(v, 'y', a, .8);
 const STAND = new Set(['camasir', 'bulasik', 'robot', 'roket', 'fon', 'top', 'pota', 'dis']); // yolda gitmeyen, ayakta duran arkadaşlar
 export const isApp = v => STAND.has(v.userData.id);
 export const POSE = v => v.userData.id === 'fon' ? -.22 : isApp(v) ? -1.2 : -.62;
-export const viewAll = (v, d) => isApp(v) ? shot([0, 1.75, 0], [.05, .1, 1], 5.4, 4.1, d) : shot([0, 1.72, 0], [.05, .16, 1], 6.3, 4.2, d);
+export const viewAll = (v, d) => (d === 0 && sisIsit(v), isApp(v)) ? shot([0, 1.75, 0], [.05, .1, 1], 5.4, 4.1, d) : shot([0, 1.72, 0], [.05, .16, 1], 6.3, 4.2, d);
 
 // ---- YIKA ----
 export const mudMat = mat(0x6b4326, { roughness: .95 });
@@ -25,7 +65,7 @@ export function addMud(v, n) {
   for (let i = 0; i < 700 && out.length < n; i++) {
     const h = hit(c.x + (Math.random() - .5) * 2 * sx, c.y + (Math.random() - .5) * 2 * sy, [v.userData.holder]); if (!h || h.object.material.transparent || (h.object.parent.parent?.userData?.ball && Math.random() < .8)) continue;
     if (out.some(m => wp(m).distanceTo(h.point) < .52)) continue;
-    const g = new THREE.Group(), r = .2 + Math.random() * .1; for (let k = 0; k < 9; k++) { const t = k * .785 + Math.random() * .5, q = r * (.75 + Math.random() * .45); sph(k ? r * (.3 + Math.random() * .3) : r, mudMat, k ? [Math.cos(t) * q, Math.sin(t) * q, 0] : [0, 0, 0], [1, 1, .22], g); }
+    const g = new THREE.Group(), r = .2 + Math.random() * .1; for (let k = 0; k < 9; k++) { const t = k * .785 + Math.random() * .5, q = r * (.75 + Math.random() * .45); const z = k ? r * (.3 + Math.random() * .3) : r; M.mesh(ort('kure', () => new THREE.SphereGeometry(1, 28, 20)), mudMat, k ? [Math.cos(t) * q, Math.sin(t) * q, 0] : [0, 0, 0], null, g).scale.set(z, z, z * .22); } topla(g);
     g.quaternion.setFromUnitVectors(V(0, 0, 1), h.face.normal.clone().transformDirection(h.object.matrixWorld)); g.position.copy(h.point); root().add(g); v.userData.holder.attach(g); g.userData.hp = 1; g.userData.s = g.scale.x; out.push(g);
   } return out;
 }
@@ -36,7 +76,7 @@ export async function yika(c) {
   await new Promise(res => {
     const mv = (x, y) => {
       const h = hit(x, y, [v.userData.holder]), p = h ? h.point.clone().addScaledVector(K.camera.getWorldDirection(V(0, 0, 0)), -.35) : onPlane(x, y, V(0, 1.6, 1.9)); if (p) sp.position.copy(p); sp.rotation.z = Math.sin(K.time.t * 20) * .2; const d = Math.hypot(x - lx, y - ly); lx = x; ly = y; const R = Math.max(62, Math.min(innerWidth, innerHeight) * .095); let any = 0;
-      for (const m of [...left]) { const s = toScreen(wp(m)); if (Math.hypot(s.x - x, s.y - y) < R) { any = 1; m.userData.hp -= Math.min(d, 40) / 170 + .012; m.scale.setScalar(m.userData.s * (.35 + .65 * Math.max(0, m.userData.hp))); if (m.userData.hp <= 0) { left.splice(left.indexOf(m), 1); m.visible = false; m.removeFromParent(); sparkle(wp(m), 9); sfx.star((n - left.length) % 8); progress((n - left.length) / n); if (!left.length) res(); } } }
+      for (const m of [...left]) { const s = toScreen(wp(m)); if (Math.hypot(s.x - x, s.y - y) < R) { any = 1; m.userData.hp -= Math.min(d, 40) / 170 + .012; m.scale.setScalar(m.userData.s * (.35 + .65 * Math.max(0, m.userData.hp))); if (m.userData.hp <= 0) { left.splice(left.indexOf(m), 1); m.visible = false; K.discard(m); sparkle(wp(m), 9); sfx.star((n - left.length) % 8); progress((n - left.length) / n); if (!left.length) res(); } } }
       if (h) { foam(h.point.addScaledVector(K.camera.getWorldDirection(V(0, 0, 0)), -.3), any ? 2 : 1); sfx.scrub(); }
     }; input({ down: (x, y) => { lx = x; ly = y; mv(x, y); }, move: mv });
   });
@@ -44,7 +84,7 @@ export async function yika(c) {
 }
 
 // ---- Matkap ----
-function drillModel() { const g = grp(root()), y = mat(0xffb21c, { roughness: .4 }); const b = grp(g, [0, 0, .85]); cap(.21, .5, y, [0, 0, 0], [1.571, 0, 0], b); rbox(.24, .62, .28, .1, M.dark, [0, -.42, .14], [.15, 0, 0], b); rbox(.36, .2, .46, .08, M.red, [0, -.76, .18], null, b); cyl(.1, .17, .22, M.dark, [0, 0, -.52], [-1.571, 0, 0], b); const bit = cyl(.035, .06, .36, M.chrome, [0, 0, -.72], [-1.571, 0, 0], b); g.userData.bit = bit; g.visible = false; g.rotation.set(.12, .3, 0); return g; }
+function drillModel() { const g = grp(root()), y = mat(0xffb21c, { roughness: .4 }); const b = grp(g, [0, 0, .85]); cap(.21, .5, y, [0, 0, 0], [1.571, 0, 0], b); rbox(.24, .62, .28, .1, M.dark, [0, -.42, .14], [.15, 0, 0], b); rbox(.36, .2, .46, .08, M.red, [0, -.76, .18], null, b); cyl(.1, .17, .22, M.dark, [0, 0, -.52], [-1.571, 0, 0], b); const bit = cyl(.035, .06, .36, M.chrome, [0, 0, -.72], [-1.571, 0, 0], b); bit.userData.ayri = 1; topla(b); g.userData.bit = bit; g.visible = false; g.rotation.set(.12, .3, 0); return g; }
 function boltModel(r, num) { const g = new THREE.Group(); cyl(r * .5, r * .5, .5, M.steel, [0, 0, -.2], [1.571, 0, 0], g); cyl(r, r, .2, M.gold, [0, 0, .06], [1.571, 0, 0], g, 6); cyl(r * .72, r * .8, .06, M.gold, [0, 0, .18], [1.571, 0, 0], g); if (num) { const l = label(num, { color: '#5a2d0c', size: 160 }); l.scale.setScalar(r * 1.5); l.position.z = .225; g.add(l); } return g; }
 export async function vida(c, o = {}) {
   const v = c.veh, order = o.order; let panel, bolts = [], n = order ? (c.hard ? 8 : 3) : 5, depth = .32, done = 0;
@@ -78,7 +118,7 @@ const mesh2 = (g, c, p, at = [0, 0, .08]) => M.mesh(g, mat(c), at, null, p);
 export async function board(c, w, h, far) {
   const v = c.veh, B = grp(root(), [0, h / 2 + .55, 4.4]), col = v ? v.userData.color : 0x19bfc4; v && turn(v, POSE(v));
   rbox(w + .5, h + .5, .3, .32, mat(col, { roughness: .35 }), [0, 0, -.16], null, B); rbox(w, h, .2, .24, mat(0xfff1d6, { roughness: .7 }), [0, 0, .02], null, B); for (const x of [-1, 1]) for (const y of [-1, 1]) sph(.09, M.gold, [x * (w / 2 + .1), y * (h / 2 + .1), .02], [1, 1, .6], B);
-  for (const x of [-1, 1]) rbox(.24, B.position.y, .24, .1, M.dark, [x * w * .38, -B.position.y / 2 - h * .25, -.3], null, B); const y = B.position.y; B.position.y = -h; sfx.whoosh(); await Promise.all([shot([0, y + .12, 4.4], [0, .06, 1], w + 1, h + .75, .9), to(B.position, [0, y, 4.4], .9, ease.back)]); return B;
+  for (const x of [-1, 1]) rbox(.24, B.position.y, .24, .1, M.dark, [x * w * .38, -B.position.y / 2 - h * .25, -.3], null, B); topla(B); const y = B.position.y; B.position.y = -h; sfx.whoosh(); await Promise.all([shot([0, y + .12, 4.4], [0, .06, 1], w + 1, h + .75, .9), to(B.position, [0, y, 4.4], .9, ease.back)]); return B;
 }
 export const dropBoard = async B => { await to(B.position, [0, -5, 4.4], .5, ease.in); B.visible = false; };
 
@@ -151,7 +191,7 @@ export async function kablo(c) {
   const n = c.hard ? 5 : 3, ks = ['kirmizi', 'sari', 'mavi', 'yesil', 'mor'].slice(0, n), gap = 3.3 / n, B = await board(c, 6.2, 4), y = i => ((n - 1) / 2 - i) * gap, L = [], Rr = shuffle(ks).map((k, i) => ({ k, p: V(2.35, y(i), .3) })); const lamp = grp(B, [0, 1.72, .3]);
   const pr = (k, x, yy, s) => { const g = grp(B, [x, yy, .24]); rbox(.8, gap * .72, .24, .12, M.dark, [0, 0, 0], null, g); sph(.21, mat(COLORS[k], { roughness: .25 }), [s * .22, 0, .12], [1, 1, .8], g); return g; };
   ks.forEach((k, i) => { pr(k, -2.45, y(i), 1); const h = grp(B, [-1.55, y(i), .42]); cap(.17, .3, mat(COLORS[k], { roughness: .3 }), [0, 0, 0], [0, 0, 1.571], h); cyl(.07, .07, .3, M.chrome, [.4, 0, 0], [0, 0, 1.571], h); h.userData = { k, home: h.position.clone(), o: V(-2.23, y(i), .4) }; L.push(h); }); Rr.forEach(r => pr(r.k, 2.45, r.p.y, -1)); const bulb = sph(.24, mat(0x9a9488, { roughness: .2 }), [0, 0, .1], null, lamp); cyl(.13, .13, .16, M.steel, [0, .22, .05], null, lamp);
-  const draw = h => { const a = h.userData.o, b = h.position.clone().add(V(-.25, 0, 0)), d = Math.max(.12, Math.abs(b.x - a.x) * .4), cv = new THREE.CubicBezierCurve3(a, a.clone().add(V(d, 0, .1)), b.clone().add(V(-d, -.12, .1)), b), g = new THREE.TubeGeometry(cv, 22, .1, 8); if (h.userData.w) { h.userData.w.geometry.dispose(); h.userData.w.geometry = g; } else h.userData.w = M.mesh(g, mat(COLORS[h.userData.k], { roughness: .4 }), [0, 0, 0], null, B); }; L.forEach(draw);
+  const draw = h => { const a = h.userData.o, b = h.position.clone().add(V(-.25, 0, 0)), d = Math.max(.12, Math.abs(b.x - a.x) * .4), cv = new THREE.CubicBezierCurve3(a, a.clone().add(V(d, 0, .1)), b.clone().add(V(-d, -.12, .1)), b), g = new THREE.TubeGeometry(cv, 22, .1, 8); if (h.userData.w) yenile(h.userData.w, g); else h.userData.w = M.mesh(g, mat(COLORS[h.userData.k], { roughness: .4 }), [0, 0, 0], null, B); }; L.forEach(draw);
   let sel = null, left = n; instruct('kablo'); const T = k => Rr.find(r => r.k === k).p; hint(() => { const h = L.find(q => !q.userData.ok); return h && { from: wp(h), to: B.localToWorld(T(h.userData.k).clone()) }; });
   await new Promise(res => input({
     down(x, y) { sel = nearest(x, y, L.filter(q => !q.userData.ok), 100); if (sel) { sfx.pick(); cue('c_' + sel.userData.k); } }, move(x, y) { if (!sel) return; const p = onPlane(x, y, B.localToWorld(V(0, 0, .6)), V(0, 0, 1)); if (p) { B.worldToLocal(p); p.x = Math.max(-2, Math.min(2.6, p.x)); p.y = Math.max(-2, Math.min(2, p.y)); sel.position.copy(p); draw(sel); } },
@@ -187,11 +227,14 @@ export async function karistir(c, target) {
 // ---- BOYA ----
 export const PAL = ['kirmizi', 'turuncu', 'sari', 'yesil', 'turkuaz', 'mavi', 'mor', 'pembe'];
 export async function boya(c, fixed) {
-  const v = c.veh, f = v.userData, u = f.paint.userData.u; await Promise.all([viewAll(v), turn(v, POSE(v))]); const old = f.paint.color.clone(); await anim(.5, k => f.paint.color.lerpColors(old, new THREE.Color(0xcfcac0), k)); u.uN.value = 0; let col = fixed || PAL[rnd(PAL.length)]; const setC = k => { col = k; u.uNew.value.set(COLORS[k]); }; setC(col); v.updateMatrixWorld(true);
-  const pts = [], uS = u.uS.value, solid = [f.holder]; for (let i = 0; i < 17; i++) for (let j = 0; j < 12; j++) { const h = hit(innerWidth * (.12 + .76 * i / 16), innerHeight * (.12 + .74 * j / 11), solid); if (h && h.object.material === f.paint) pts.push({ p: f.holder.worldToLocal(h.point.clone()), ok: false }); } const N = Math.max(1, pts.length), esik = c.hard ? .86 : .72;
+  const v = c.veh, f = v.userData, u = f.paint.userData.u; await Promise.all([viewAll(v), turn(v, POSE(v))]); const old = f.paint.color.clone(), gri = new THREE.Color(0xcfcac0), pts = [], solid = [f.holder]; let sut = 0;
+  // Boyanacak yerler ışınla aranır; renk solarken sütun sütun yapılır ki tek karede yığılmasın
+  const tara = i => { for (let j = 0; j < 12; j++) { const h = hit(innerWidth * (.12 + .76 * i / 16), innerHeight * (.12 + .74 * j / 11), solid); if (h && h.object.material === f.paint) pts.push({ p: f.holder.worldToLocal(h.point.clone()), ok: false }); } };
+  await anim(.5, k => { f.paint.color.lerpColors(old, gri, k); v.updateMatrixWorld(true); while (sut < 17 * k) tara(sut++); }); u.uN.value = 0; let col = fixed || PAL[rnd(PAL.length)]; const setC = k => { col = k; u.uNew.value.set(COLORS[k]); }; setC(col); v.updateMatrixWorld(true);
+  const uS = u.uS.value, N = Math.max(1, pts.length), esik = c.hard ? .86 : .72;
   const can = grp(root(), [2.6, .8, 3]); const cm = new THREE.MeshStandardMaterial({ color: COLORS[col], roughness: .3 }); cyl(.2, .2, .6, M.white, [0, 0, 0], null, can); cyl(.205, .205, .32, cm, [0, 0, 0], null, can); sph(.2, M.chrome, [0, .3, 0], [1, .5, 1], can); cyl(.07, .07, .13, cm, [0, .44, 0], null, can); pop(can);
   if (!fixed) shelf(PAL.map(k => ({ k, html: '<b class="boya"></b>', label: k, color: '#' + COLORS[k].toString(16).padStart(6, '0') })), it => { setC(it.k); cm.color.set(COLORS[it.k]); cue('c_' + it.k); }, PAL.indexOf(col));
-  instruct(...(fixed ? ['c_' + fixed, 'boya'] : ['boya_sec'])); progress(0); hint(() => { const q = pts.filter(p => !p.ok).map(p => { const w = f.holder.localToWorld(p.p.clone()); return { w, s: toScreen(w) }; }); if (!q.length) return null; const uu = q.filter(p => p.s.y < innerHeight * .68), L = uu.length ? uu : q, a = L[0], uz = p => Math.abs(Math.hypot(p.s.x - a.s.x, p.s.y - a.s.y) - innerWidth * .25), b = L.reduce((m, p) => uz(p) < uz(m) ? p : m); return { from: a.w, to: b.w }; }); let lx, ly, R = .56;
+  instruct(...(fixed ? ['c_' + fixed, 'boya'] : ['boya_sec'])); progress(0); hint(seyrek(() => { const q = pts.filter(p => !p.ok).map(p => { const w = f.holder.localToWorld(p.p.clone()); return { w, s: toScreen(w) }; }); if (!q.length) return null; const uu = q.filter(p => p.s.y < innerHeight * .68), L = uu.length ? uu : q, a = L[0], uz = p => Math.abs(Math.hypot(p.s.x - a.s.x, p.s.y - a.s.y) - innerWidth * .25), b = L.reduce((m, p) => uz(p) < uz(m) ? p : m); return { from: a.w, to: b.w }; })); let lx, ly, R = .56;
   await new Promise(res => {
     let fin = 0; const dab = (x, y) => { const h = hit(x, y, f.panels); if (!h) return; const p = f.holder.worldToLocal(h.point.clone()); emit('ball', h.point.clone().addScaledVector(K.camera.getWorldDirection(V(0, 0, 0)), -.25), 2, { colors: [COLORS[col]], size: .06, speed: 1, up: .4, life: .4 }); sfx.spray(); if (u.uN.value < M.MAXS && !uS.slice(0, u.uN.value).some(q => Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z) < .33)) { const q = uS[u.uN.value++]; q.set(p.x, p.y, p.z, .05); anim(.25, k => q.w = Math.max(.05, k * R), ease.out); for (const a of pts) if (a.p.distanceTo(p) < R) a.ok = true; } const k = pts.filter(a => a.ok).length / N; progress(k / esik); if (!fin && (k > esik || u.uN.value >= M.MAXS)) { fin = 1; res(); } };
     const mv = (x, y) => { const d = Math.hypot(x - lx, y - ly), n = Math.min(10, Math.ceil(d / 40)); for (let i = 1; i <= n && !fin; i++) dab(lx + (x - lx) * i / n, ly + (y - ly) * i / n); lx = x; ly = y; const p = onPlane(x, y, V(0, 1.5, 2.6)); if (p) { can.position.copy(p).add(V(.32, -.5, 0)); can.rotation.z = .3; } }; input({ down: (x, y) => { lx = x; ly = y; dab(x, y); mv(x, y); }, move: mv });

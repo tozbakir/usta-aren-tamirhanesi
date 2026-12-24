@@ -50,8 +50,8 @@ const CH = [
 const ISLES = [{ a: 0, n: 6, ot: 0x8fd46a, kum: 0xf6dda6 }, { a: 6, n: 5, ot: 0xc5d86a, kum: 0xffe0b8 }, { a: 11, n: 5, ot: 0x9ad9b4, kum: 0xe6e0f2 }, { a: 16, n: 6, ot: 0x9ccf74, kum: 0xffdcc4 }];
 const isleOf = i => ISLES.findIndex(q => i < q.a + q.n);
 const thumbs = {}, state = { screen: '' }; const isDone = i => !!save.done[CH[i].id], nextIn = q => { for (let i = q.a; i < q.a + q.n; i++) if (!isDone(i)) return i; return 99; };
-function enter(name) { hush(); UI.clear(); $('#perde').classList.remove('acik'); document.body.classList.remove('yikama'); K.scene.fog = null; const s = newScope(); state.screen = name; document.body.dataset.ekran = name; K.idle.t = 0; K.lightRig([0, 1, 0], 9); return s; }
-let garageCache; function garage() { const g = garageCache ||= M.makeGarage(); return g.clone(true); }
+function enter(name) { hush(); UI.clear(); fade(false); document.body.classList.remove('yikama'); K.scene.fog = null; const s = newScope(); state.screen = name; document.body.dataset.ekran = name; K.idle.t = 0; K.lightRig([0, 1, 0], 9); return s; }
+let garageCache; function garage() { const g = garageCache ||= K.ortak(M.makeGarage()); return g.clone(true); }
 const live = (o, who) => K.scope.onUpdate((dt, t) => { if (who) o.userData.talking = talk.on; o.userData.tick(dt, t); });
 const home = f => btn('ev gecici', ICON.home, f, 'Haritaya dön');
 const mainBtn = (html, f, cls = '') => btn('ana gecici ' + cls, html, f, 'Devam');
@@ -65,20 +65,40 @@ function title() {
 
 // ---- Harita ----
 const isles = []; let page = -1, justDone = false; const ST0 = [[-5.6, 1.9], [-2.2, .4], [-4.2, -3], [.6, -3.4], [2.5, .2], [5.9, -2.4]];
+// Adanın durağan zemini ve bölüm araçlarının tek parça hâli: bir kez kurulur, ekran kartında kalır
+function adaZemin(j) {
+  if (isles[j]) return isles[j]; const Q = ISLES[j], ST = ST0.slice(0, Q.n);
+  const g = grp(null); const ring = (w, h, d, y, c, k = 1) => { const s = new THREE.Shape(), n = 40; for (let i = 0; i <= n; i++) { const a = i / n * 6.2832, q = 1 + .06 * Math.sin(a * 3 + 1) + .04 * Math.sin(a * 5); s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * w * q * k, Math.sin(a) * d * q * k); } M.ext(s, h, .25, mat(c, { roughness: .95 }), [0, y, -.8], [-1.571, 0, 0], g); }; ring(9.2, .3, 6, -.75, Q.kum); ring(8.6, .5, 5.4, -.38, Q.ot);
+  const pts = ST.map(p => V(p[0], .12, p[1])); const cv = new THREE.CatmullRomCurve3(pts); const rd = M.mesh(new THREE.TubeGeometry(cv, 90, .46, 8), mat(0xffe3ac, { roughness: .95 }), [0, .1, 0], null, g); rd.scale.y = .25; for (let i = 0; i < 44; i++) { const p = cv.getPoint((i + .5) / 44); sph(.07, M.white, [p.x, .25, p.z], [1, .3, 1], g); }
+  for (const [x, z, s, k] of [[-7.4, -.9, 1, 0], [-6.6, -2, .9, 1], [-1.6, -4.7, 1.05, 1], [-.6, -5.4, .9, 0], [3.4, -5, 1, 0], [4.6, -4.7, .85, 1], [7.4, -.4, 1, 0], [6.4, .9, .8, 1], [-7.9, 2.2, .7, 1], [-7.300, 1, .8, 0], [.3, -1.3, .7, 0], [-3.4, 3.3, .6, 1]]) { const t = k ? M.pine(s) : M.tree(s, j === 1 ? [0xffa84a, 0xff8f6a, 0xe8c04a][Math.abs(x * 10 | 0) % 3] : j === 2 ? (x > 0 ? 0xb99be8 : 0x5cc0a0) : j === 3 ? [0xff9ab8, 0x7fce57, 0xffc2d4][Math.abs(x * 10 | 0) % 3] : x > 3 ? 0xffa84a : 0x5cc05a); t.position.set(x, .1, z); g.add(t); }
+  for (const p of ST) { cyl(1.25, 1.4, .24, M.white, [p[0], .22, p[1]], null, g, 40); }
+  const hs = grp(g, [0, 0, 0]); for (const [x, z, c] of [[-1, 1.9, 0xff8b5a], [1.2, 2.8, 0x3fa9ff]]) { rbox(.9, .8, .8, .08, mat(0xfff0d8), [x, .55, z], null, hs); M.mesh(new THREE.ConeGeometry(.8, .6, 4), mat(c), [x, 1.24, z], [0, .785, 0], hs); rbox(.24, .42, .06, .04, mat(0x9a5b32), [x, .36, z + .4], null, hs); } return isles[j] = K.ortak(bake(g), true);
+}
+const baked = new Map(), kabukAd = i => isDone(i) + JSON.stringify(save.custom[CH[i].id] || {}), kabukVar = i => baked.get(CH[i].id)?.k === kabukAd(i);
+const haritaArac = c => { const v = M.makeVehicle(c.id, save.custom[c.id]); v.scale.setScalar(.55); v.rotation.y = G.isApp(v) ? G.POSE(v) + .15 : -.55; return v; };
+function kabuk(i) {
+  const c = CH[i], e = baked.get(c.id); if (kabukVar(i)) return e.o; if (e) K.ortakSil(e.o);
+  const v = haritaArac(c); v.userData.setMood(isDone(i) ? 1 : 0); v.userData.tick(.01, 0); const o = K.ortak(bake(v), true); baked.set(c.id, { k: kabukAd(i), o }); return o;
+}
+// Boşta hazırlık: gidilecek ada, çocuk dokunmuyorken parça parça kurulur; ekran değişince kaldığı yerden sürer
+let hazirT; function hazirla(L) {
+  clearTimeout(hazirT); const is = []; // [gerekli mi, yap]
+  for (const j of L) { const q = ISLES[j]; if (!q) continue; is.push([() => !isles[j], () => adaZemin(j)]); const nx = nextIn(q); if (nx !== 99) for (let i = q.a; i < q.a + q.n; i++) if (i !== nx) is.push([() => !kabukVar(i), () => kabuk(i)]); }
+  const tik = () => {
+    if (!['acilis', 'secim', 'harita'].includes(state.screen)) return;
+    if (!K.pointer && K.idle.t > 1 && !K.scope.tweens.size) { while (is.length && !is[0][0]()) is.shift(); is.shift()?.[1](); }
+    if (is.length) hazirT = setTimeout(tik, 300);
+  };
+  hazirT = setTimeout(tik, 1500);
+}
+const ilkAda = () => Math.max(0, ISLES.findIndex(q => nextIn(q) !== 99));
 function map(to) {
-  if (to !== undefined) page = to; else { if (page < 0) page = Math.max(0, ISLES.findIndex(q => nextIn(q) !== 99)); else if (nextIn(ISLES[page]) === 99 && justDone) page = Math.max(page, 0) + 1 < ISLES.length && nextIn(ISLES[page + 1]) !== 99 ? page + 1 : page; } justDone = false; const Q = ISLES[page];
+  if (to !== undefined) page = to; else { if (page < 0) page = ilkAda(); else if (nextIn(ISLES[page]) === 99 && justDone) page = Math.max(page, 0) + 1 < ISLES.length && nextIn(ISLES[page + 1]) !== 99 ? page + 1 : page; } justDone = false; const Q = ISLES[page];
   enter('harita'); const r = K.scope.root; K.lightRig([0, 0, -.5], 11); r.add(M.skyDome()); const nx = nextIn(Q), ST = ST0.slice(0, Q.n);
-  if (!isles[page]) {
-    const g = grp(null); const ring = (w, h, d, y, c, k = 1) => { const s = new THREE.Shape(), n = 40; for (let i = 0; i <= n; i++) { const a = i / n * 6.2832, q = 1 + .06 * Math.sin(a * 3 + 1) + .04 * Math.sin(a * 5); s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * w * q * k, Math.sin(a) * d * q * k); } M.ext(s, h, .25, mat(c, { roughness: .95 }), [0, y, -.8], [-1.571, 0, 0], g); }; ring(9.2, .3, 6, -.75, Q.kum); ring(8.6, .5, 5.4, -.38, Q.ot);
-    const pts = ST.map(p => V(p[0], .12, p[1])); const cv = new THREE.CatmullRomCurve3(pts); const rd = M.mesh(new THREE.TubeGeometry(cv, 90, .46, 8), mat(0xffe3ac, { roughness: .95 }), [0, .1, 0], null, g); rd.scale.y = .25; for (let i = 0; i < 44; i++) { const p = cv.getPoint((i + .5) / 44); sph(.07, M.white, [p.x, .25, p.z], [1, .3, 1], g); }
-    for (const [x, z, s, k] of [[-7.4, -.9, 1, 0], [-6.6, -2, .9, 1], [-1.6, -4.7, 1.05, 1], [-.6, -5.4, .9, 0], [3.4, -5, 1, 0], [4.6, -4.7, .85, 1], [7.4, -.4, 1, 0], [6.4, .9, .8, 1], [-7.9, 2.2, .7, 1], [-7.300, 1, .8, 0], [.3, -1.3, .7, 0], [-3.4, 3.3, .6, 1]]) { const t = k ? M.pine(s) : M.tree(s, page === 1 ? [0xffa84a, 0xff8f6a, 0xe8c04a][Math.abs(x * 10 | 0) % 3] : page === 2 ? (x > 0 ? 0xb99be8 : 0x5cc0a0) : page === 3 ? [0xff9ab8, 0x7fce57, 0xffc2d4][Math.abs(x * 10 | 0) % 3] : x > 3 ? 0xffa84a : 0x5cc05a); t.position.set(x, .1, z); g.add(t); }
-    for (const p of ST) { cyl(1.25, 1.4, .24, M.white, [p[0], .22, p[1]], null, g, 40); }
-    const hs = grp(g, [0, 0, 0]); for (const [x, z, c] of [[-1, 1.9, 0xff8b5a], [1.2, 2.8, 0x3fa9ff]]) { rbox(.9, .8, .8, .08, mat(0xfff0d8), [x, .55, z], null, hs); M.mesh(new THREE.ConeGeometry(.8, .6, 4), mat(c), [x, 1.24, z], [0, .785, 0], hs); rbox(.24, .42, .06, .04, mat(0x9a5b32), [x, .36, z + .4], null, hs); } isles[page] = bake(g);
-  }
-  r.add(isles[page].clone()); const sea = M.mesh(new THREE.CircleGeometry(100, 48), new THREE.MeshPhysicalMaterial({ color: 0x35b6e6, roughness: .22, clearcoat: 1 }), [0, -.72, 0], [-1.571, 0, 0], r); sea.castShadow = false; const cl = [[-10, 5, -14, 1.2], [3, 6.500, -18, 1.6], [12, 5, -15, 1.2]].map(([x, y, z, s]) => { const c = M.cloud(s); c.position.set(x, y, z); r.add(c); return c; }); K.scope.onUpdate((d, t) => cl.forEach((c, i) => c.position.x += Math.sin(t * .2 + i) * d * .3));
+  r.add(adaZemin(page).clone()); const sea = M.mesh(new THREE.CircleGeometry(100, 48), new THREE.MeshPhysicalMaterial({ color: 0x35b6e6, roughness: .22, clearcoat: 1 }), [0, -.72, 0], [-1.571, 0, 0], r); sea.castShadow = false; const cl = [[-10, 5, -14, 1.2], [3, 6.500, -18, 1.6], [12, 5, -15, 1.2]].map(([x, y, z, s]) => { const c = M.cloud(s); c.position.set(x, y, z); r.add(c); return c; }); K.scope.onUpdate((d, t) => cl.forEach((c, i) => c.position.x += Math.sin(t * .2 + i) * d * .3));
   shot([.1, .3, -.55], [0, .82, 1], 16.4, 8.6, 0); const pads = ST.map((_, k0) => {
-    const i = Q.a + k0, c = CH[i], g = grp(r, [ST[k0][0], .34, ST[k0][1]]), open = save.unlock || isDone(i) || i <= nx, v = M.makeVehicle(c.id, save.custom[c.id]); v.scale.setScalar(.55); v.rotation.y = G.isApp(v) ? G.POSE(v) + .15 : -.55; g.add(v); tor(1.22, .1, mat(isDone(i) ? 0x35b84b : i === nx ? 0xffc21a : 0xb8c4cc), [0, -.05, 0], [1.571, 0, 0], g);
-    if (i === nx || (nx === 99)) live(v); else { const k = c.id + isDone(i) + JSON.stringify(save.custom[c.id] || {}); if (!baked.has(k)) { v.userData.setMood(isDone(i) ? 1 : 0); v.userData.tick(.01, 0); (() => { for (const q of [...baked.keys()]) if (q.startsWith(c.id)) baked.delete(q); })(), baked.set(k, bake(v)); } g.remove(v); g.add(baked.get(k).clone()); } const e = document.createElement('div'); e.className = 'rozet gecici ' + (isDone(i) ? 'tamam' : open ? 'acik' : 'kilit'); e.innerHTML = isDone(i) ? ICON.star : open ? `<b>${i + 1}</b>` : ICON.lock; $('#arayuz').append(e); g.userData = { i, open, e, v }; return g;
+    const i = Q.a + k0, c = CH[i], g = grp(r, [ST[k0][0], .34, ST[k0][1]]), open = save.unlock || isDone(i) || i <= nx, canli = i === nx || nx === 99, v = canli ? haritaArac(c) : kabuk(i).clone(); g.add(v); tor(1.22, .1, mat(isDone(i) ? 0x35b84b : i === nx ? 0xffc21a : 0xb8c4cc), [0, -.05, 0], [1.571, 0, 0], g);
+    if (canli) live(v); const e = document.createElement('div'); e.className = 'rozet gecici ' + (isDone(i) ? 'tamam' : open ? 'acik' : 'kilit'); e.innerHTML = isDone(i) ? ICON.star : open ? `<b>${i + 1}</b>` : ICON.lock; $('#arayuz').append(e); g.userData = { i, open, e, v }; return g;
   });
   const lay = () => { if (state.screen !== 'harita') return; for (const p of pads) { const s = toScreen(p.getWorldPosition(V(0, 0, 0)).add(V(0, -.35, 1.35))); p.userData.e.style.transform = `translate(-50%,-50%) translate(${s.x}px,${s.y}px)`; } }; K.scope.onUpdate(lay); if (nx < 99) { const g = pads[nx - Q.a]; K.scope.onUpdate((d, t) => { g.userData.v.position.y = Math.max(0, Math.sin(t * 4)) * .22; }); }
   K.scope.hint = () => nx < 99 ? pads[nx - Q.a].getWorldPosition(V(0, 0, 0)).add(V(0, .5, 0)) : { el: document.querySelector('.ada.cagir') || document.querySelector('.garajim') }; let go = false; K.scope.input = { down(x, y) { if (go) return; const p = nearest(x, y, pads, 130); if (!p) return; if (!p.userData.open) { sfx.nope(); K.wiggle(p, .1); instruct('kilitli'); return; } go = true; sfx.good(); hop(p, .6); wait(.45).then(() => chapter(p.userData.i, save.adim[CH[p.userData.i].id] || 0)); } };
@@ -86,6 +106,7 @@ function map(to) {
   if (Object.keys(save.done).length) btn('garajim gecici', `<img src="${thumbs.garaj || ''}" alt="">`, () => myGarage(), 'Garajım'); parentBtn();
   const nav = (d, cls, ad) => { const j = page + d; if (j < 0 || j >= ISLES.length) return; const b = btn('ok ada gecici ' + cls, `<img src="${adaResmi(CH[ISLES[j].a].id)}" alt="">` + ICON.play, () => map(j), ad); if (nx === 99 && ISLES.some((q, m) => (m - page) * d > 0 && nextIn(q) !== 99)) b.classList.add('cagir'); }; nav(-1, 'sol', 'Önceki ada'); nav(1, 'sagok', 'Sonraki ada'); const dt = document.createElement('div'); dt.className = 'adalar gecici'; dt.innerHTML = ISLES.map((_, j) => `<i class="${j === page ? 'simdi' : ''}"></i>`).join(''); $('#arayuz').append(dt);
   if (CH.every((_, i) => isDone(i)) && save.trophy !== CH.length) { save.trophy = CH.length; store(); K.confetti(); sfx.win(); tell('tebrik'); } else instruct('harita');
+  hazirla([page + 1, page - 1]);
 }
 
 // ---- Bölüm akışı ----
@@ -99,9 +120,9 @@ async function chapter(i, from = 0) {
   state.step = ch.adim.length; justDone = !isDone(i); page = isleOf(i); if (!ch.ev) { await fade(true); hush(); const s = newScope(); live(v); delete f.baseY; v.rotation.set(0, 0, 0); for (const w of f.wheels) w.userData.flat(0); fade(false); } else await G.viewAll(v); await ch.son(c); G.stop();
   const ilk = !save.done[ch.id]; save.done[ch.id] = true; delete save.adim[ch.id]; store(); UI.steps(N, N); await tell(ch.id + '_son'); await reward(i, ilk);
 }
-const adaResmi = id => thumbs['ada_' + id] ||= (() => { const v = M.makeVehicle(id); v.rotation.y = -.7; v.userData.tick(.01, 0); return UI.snap(v, [0, .15, 1], 4.9, 1.5, 200); })();
-const baked = new Map(); // harita için tek parçaya indirilmiş araçlar
-const fade = on => { const e = $('#perde'); e.classList.toggle('acik', on); return new Promise(r => { const s = K.scope; setTimeout(() => K.scope === s && r(), 420); }); };
+const adaResmi = id => thumbs['ada_' + id] ||= (() => { const v = M.makeVehicle(id); v.rotation.y = -.7; v.userData.tick(.01, 0); const u = UI.snap(v, [0, .15, 1], 4.9, 1.5, 200); K.discard(v); return u; })();
+// Perde kapanır; açılırken yeni sahnenin ilk karesinin çizilmesini bekler: kurulum ve derleme perde arkasında kalır
+let perdeNo = 0; const fade = on => { const e = $('#perde'), n = ++perdeNo; if (on) e.classList.add('acik'); else if (e.classList.contains('acik')) K.cizildi().then(() => n === perdeNo && e.classList.remove('acik')); return new Promise(r => { const s = K.scope; setTimeout(() => K.scope === s && r(), 420); }); };
 async function reward(i, ilk = true) {
   await fade(true); enter('odul'); fade(false); const r = K.scope.root; r.add(garage()); const v = M.makeVehicle(CH[i].id, save.custom[CH[i].id]), a = makeAren(), b = makeKediba(); v.position.set(0, .14, -1.8); v.rotation.y = G.POSE(v); a.position.set(-2.7, .14, 1); b.position.set(2.8, .14, 1); b.scale.setScalar(1.4); a.scale.setScalar(1.2); a.rotation.y = .25; b.rotation.y = -.3; a.userData.pose = b.userData.pose = 'cheer'; r.add(v, a); live(v); live(a); if (CH[i].id !== 'kediba') { r.add(b); live(b, true); } else { v.position.set(1.4, .14, .2); v.scale.setScalar(1.25); }
   shot([0, 2.6, 0], [0, .1, 1], 8.2, 6.6, 0); const st = grp(r, [0, 4.95, -1.8]); st.add(M.star3(.62)); await pop(st, .9); K.scope.onUpdate((d, t) => { st.rotation.y = Math.sin(t * 1.6) * .5; }); K.confetti(); sfx.win(); sparkle(V(0, 4.9, -1.4), 40); mainBtn(ICON.ok, () => map()); K.scope.hint = () => ({ el: document.querySelector('.ana') }); home(() => map()); await tell(ilk ? 'rozet' : 'aferin2'); for (let k = 0; k < 3; k++) { await wait(.7); K.confetti(undefined, 60); }
@@ -134,8 +155,9 @@ function panel() {
 MS.baglan({ enter, home, parentBtn, fade, usta: () => map() });
 async function boot() {
   try { await Promise.race([Promise.all([document.fonts.load('800 40px "Baloo 2"', 'Aş1'), document.fonts.load('600 20px "Baloo 2"', 'Aş1')]), new Promise(r => setTimeout(r, 2500))]); } catch (_) {}
-  K.onLost.f = () => { try { if (state.screen === 'bolum') sessionStorage.setItem('devam', JSON.stringify([state.i, state.step || 0])); } catch (_) {} }; UI.init(); UI.shotKediba(); for (const k of ACC) { const a = M.ACC[k](); thumbs[k] = UI.snap(a, [.5, .35, 1], 1.55, .32, 160); } { const v = M.makeVehicle('canavar'); v.rotation.y = -.7; v.userData.tick(.01, 0); thumbs.garaj = UI.snap(v, [0, .15, 1], 4.7, 1.6, 200); }
-  title(); K.start(); $('#yukleniyor').classList.add('bitti'); if ('serviceWorker' in navigator && isSecureContext && /^http/.test(location.protocol)) { const sw = navigator.serviceWorker; sw.register('sw.js', { updateViaCache: 'none' }).then(r => { const sor = () => r.update().catch(() => {}); sor(); addEventListener('visibilitychange', () => document.hidden || state.screen === 'bolum' || sor()); return sw.ready; }).then(r => setTimeout(() => r.active.postMessage('sesler'), 4000)).catch(() => {}); }
+  K.onLost.f = () => { try { if (state.screen === 'bolum') sessionStorage.setItem('devam', JSON.stringify([state.i, state.step || 0])); } catch (_) {} }; UI.init();
+  K.resimCek(() => { UI.shotKediba(); for (const k of ACC) { const a = M.ACC[k](); thumbs[k] = UI.snap(a, [.5, .35, 1], 1.55, .32, 160); K.discard(a); } { const v = M.makeVehicle('canavar'); v.rotation.y = -.7; v.userData.tick(.01, 0); thumbs.garaj = UI.snap(v, [0, .15, 1], 4.7, 1.6, 200); K.discard(v); } for (const j of [ilkAda() - 1, ilkAda() + 1]) if (ISLES[j]) adaResmi(CH[ISLES[j].a].id); });
+  title(); hazirla([ilkAda()]); K.start(); K.cizildi().then(() => $('#yukleniyor').classList.add('bitti')); if ('serviceWorker' in navigator && isSecureContext && /^http/.test(location.protocol)) { const sw = navigator.serviceWorker; sw.register('sw.js', { updateViaCache: 'none' }).then(r => { const sor = () => r.update().catch(() => {}); sor(); addEventListener('visibilitychange', () => document.hidden || state.screen === 'bolum' || sor()); return sw.ready; }).then(r => setTimeout(() => r.active.postMessage('sesler'), 4000)).catch(() => {}); }
 }
 boot().catch(e => { $('#yukleniyor').textContent = 'Oyun açılamadı. Sayfayı yenileyin.'; console.error(e); });
 // Otomatik test kancası

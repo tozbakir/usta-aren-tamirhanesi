@@ -1,10 +1,8 @@
 // 2. masal: Sihirli Fasulye. Öğrettiği: büyüme sırası (tohum, su, güneş), bire bir sayma, yukarı ve aşağı
 import { THREE, K, M, wait, anim, to, pop, shrink, hop, arc, wiggle, sparkle, emit, tell, cue, instruct, sfx, wp, shuffle, ease, nearest, onPlane, stop } from './motor.js';
-import { grp, rbox, sph, cyl, cap, tor, tube, mesh, V, mt, agac, cali, cicek, ot, kaya, tepe, tohum, ras } from './dekor.js';
+import { grp, rbox, sph, cyl, cap, tor, tube, mesh, V, mt, agac, cali, cicek, ot, kaya, tepe, tohum, ras, tekParca, sikistir, pet } from './dekor.js';
 import { talk } from '../audio.js';
-import { pet } from '../models2.js';
-import { sikistir } from './oyuncu.js';
-const { eye, mouth, alive, mat, label, bake } = M, YESIL = 0x7cc466, KOYU = 0x5fae58, ACIK = 0xa9dd86;
+const { eye, mouth, alive, mat, label } = M, YESIL = 0x7cc466, KOYU = 0x5fae58, ACIK = 0xa9dd86;
 const beyaz = () => mat(0xf6f8ff, { roughness: 1, emissive: 0xc4d6ff, emissiveIntensity: .16 }), gri = () => mat(0xc9d8f6, { roughness: 1, emissive: 0xaec4f2, emissiveIntensity: .18 });
 const zemin = () => mat(0xdfe6fb, { roughness: 1 });
 const top_ = (r, m, p, g, s) => { const o = mesh(new THREE.SphereGeometry(r, 16, 12), m, p, null, g); if (s) o.scale.set(...s); return o; };
@@ -39,7 +37,7 @@ function bulutYuz(s = 1) { const g = new THREE.Group(), m = gri(); for (const [x
 
 // ---------- Tavuk, civciv, yuva ----------
 function tavuk() { const g = new THREE.Group(), w = mt(0xfff3e2), k = mt(0xf0685a), s0 = mt(0xffb14a); sph(.6, w, [0, .72, 0], [1, .92, 1.05], g); for (let i = -1; i < 2; i++) sph(.2, w, [i * .18, 1.05, -.62], [.8, 1.6, .8], g).rotation.x = -.5; const h = grp(g, [0, 1.3, .22]); sph(.36, w, [0, .08, 0], null, h); for (const [y, z, r] of [[.42, .1, .11], [.47, -.05, .13], [.4, -.2, .1]]) sph(r, k, [0, y, z], [.6, 1.2, 1], h); mesh(new THREE.ConeGeometry(.1, .22, 14), s0, [0, .04, .42], [1.571, 0, 0], h); sph(.08, k, [0, -.13, .34], [.8, 1.4, .8], h); const e = [-1, 1].map(s => { const o = eye(.085, 0x6a4a2a, w); o.position.set(s * .15, .15, .29); h.add(o); return o; }); yanak(h, .25, .01, .24, .06); for (const s of [-1, 1]) { const q = grp(g, [s * .56, .85, 0]); sph(.32, mt(0xf6dcb8), [0, -.12, -.05], [.35, .8, 1.1], q); (g.userData.kanat ||= []).push(q); cyl(.04, .04, .24, s0, [s * .2, .12, .05], null, g, 8); sph(.1, s0, [s * .2, .03, .12], [1.1, .4, 1.5], g); } alive(g, e); sikistir(g, e); azGolge(g, .3); const b = g.userData.tick; g.userData.tick = (d, t) => { b(d, t); h.rotation.x = Math.max(0, Math.sin(t * 2.2)) * .18; g.userData.kanat.forEach((q, i) => { q.rotation.z = (i ? 1 : -1) * (.1 + (g.userData.sevin ? Math.abs(Math.sin(t * 12)) * .8 : 0)); }); }; return g; }
-const civciv = () => { const g = new THREE.Group(), w = mt(0xffe07a), s = mt(0xffa04a), k = mat(0x3a2a2a, { roughness: .2 }); top_(.24, w, [0, .2, 0], g, [1, .95, 1]); top_(.21, w, [0, .5, .04], g); mesh(new THREE.ConeGeometry(.055, .12, 10), s, [0, .48, .27], [1.571, 0, 0], g); for (const x of [-1, 1]) { top_(.042, k, [x * .09, .55, .22], g); top_(.014, mt(0xffffff), [x * .09 + .015, .565, .258], g); top_(.1, mt(0xffd05a), [x * .23, .22, 0], g, [.4, .8, 1]); top_(.035, mt(0xffa9a0), [x * .14, .47, .2], g, [1, .7, .5]); } for (const x of [-.03, .03]) top_(.04, w, [x, .72, .02], g, [.6, 1.4, .6]); return bake(g); };
+const civciv = () => { const g = new THREE.Group(), w = mt(0xffe07a), s = mt(0xffa04a), k = mat(0x3a2a2a, { roughness: .2 }); top_(.24, w, [0, .2, 0], g, [1, .95, 1]); top_(.21, w, [0, .5, .04], g); mesh(new THREE.ConeGeometry(.055, .12, 10), s, [0, .48, .27], [1.571, 0, 0], g); for (const x of [-1, 1]) { top_(.042, k, [x * .09, .55, .22], g); top_(.014, mt(0xffffff), [x * .09 + .015, .565, .258], g); top_(.1, mt(0xffd05a), [x * .23, .22, 0], g, [.4, .8, 1]); top_(.035, mt(0xffa9a0), [x * .14, .47, .2], g, [1, .7, .5]); } for (const x of [-.03, .03]) top_(.04, w, [x, .72, .02], g, [.6, 1.4, .6]); return tekParca(g); };
 const yumurta = () => { const g = new THREE.Group(), q = new THREE.SphereGeometry(.36, 28, 20), p = q.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), k = 1 - y * .32; p.setXYZ(i, p.getX(i) * k, y * 1.25, p.getZ(i) * k); } q.computeVertexNormals(); mesh(q, mat(0xffd9a6, { roughness: .45 }), [0, 0, 0], null, g); for (const [a, y, r] of [[-.5, .1, .05], [.35, .2, .04], [.1, -.14, .055], [.75, -.08, .04], [-.85, -.12, .04]]) { const R = Math.sqrt(1 - (y / .45) ** 2) * .36 * (1 - y * .26); top_(r, mt(0xe8a06c), [Math.sin(a) * R, y, Math.cos(a) * R], g, [1, 1, .4]).rotation.y = a; } return sikistir(g); };
 const kabuk = () => { const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: 0xffd9a6, roughness: .5, side: 2 }); mesh(new THREE.SphereGeometry(.33, 22, 10, 0, 6.2832, 1.75, 1.4), m, [0, 0, 0], null, g); for (let i = 0; i < 9; i++) { const a = i * .698; mesh(new THREE.ConeGeometry(.115, .13, 3), m, [Math.cos(a) * .315, -.02, Math.sin(a) * .315], [0, -a, 0], g).scale.set(.35, 1, 1); } return sikistir(g); };
 const yuva = () => { const g = new THREE.Group(), c = [0xd9a86a, 0xe8bf85]; for (let i = 0; i < 4; i++) mesh(new THREE.TorusGeometry(.5 + i * .035, .1, 8, 26), mt(c[i % 2]), [0, .08 + i * .1, 0], [1.571 + (i % 2 ? .05 : -.05), 0, 0], g); cyl(.5, .42, .1, mt(c[0]), [0, .05, 0], null, g); for (let i = 0; i < 11; i++) { const a = i * .571; cyl(.02, .02, .32, mt(c[i % 2]), [Math.cos(a) * .62, .2 + (i % 3) * .09, Math.sin(a) * .62], [ras(-.5, .5), -a, 1.2], g, 6); } return g; };
@@ -68,14 +66,14 @@ function devYap() {
   };
   return g;
 }
-const zHarf = () => { const g = new THREE.Group(), m = mt(0x9fb4ea); rbox(.5, .13, .1, .05, m, [0, .24, 0], null, g); rbox(.5, .13, .1, .05, m, [0, -.24, 0], null, g); rbox(.58, .13, .1, .05, m, [0, 0, 0], [0, 0, .82], g); return bake(g); };
+const zHarf = () => { const g = new THREE.Group(), m = mt(0x9fb4ea); rbox(.5, .13, .1, .05, m, [0, .24, 0], null, g); rbox(.5, .13, .1, .05, m, [0, -.24, 0], null, g); rbox(.58, .13, .1, .05, m, [0, 0, 0], [0, 0, .82], g); return tekParca(g); };
 
 // ---------- Bulut zemin ----------
 function bulutYer(o, x0, x1, y) {
   o.yer({ x0, x1, y, gorsel: false }); const w = x1 - x0; o.koy(rbox(w, 1.5, 4.4, .6, zemin(), [0, 0, 0]), (x0 + x1) / 2, y - .75, -.5);
   for (const [z, a, b, dy, m] of [[1.62, .42, .62, -.12, beyaz], [1.35, .7, .95, -1, gri], [-2.7, .5, .85, .06, beyaz], [-3.9, .8, 1.25, -.5, beyaz]]) for (let x = x0 + .1; x < x1; x += ras(a * 1.05, b * 1.25)) { const r = ras(a, b); o.koy(new THREE.Group().add(top_(r, m(), [0, 0, 0], null, [1.12, .9, .9])), x, y + dy - (z > 0 ? r * .9 : r * .25), z + ras(-.15, .15)); }
 }
-const yayBulut = () => { const g = new THREE.Group(), m = mat(0xffd9e6, { roughness: 1, emissive: 0xffb9d2, emissiveIntensity: .25 }); for (const [x, y, z, r] of [[-.72, -.46, 0, .46], [-.2, -.42, .15, .52], [.35, -.44, .1, .5], [.8, -.48, 0, .42], [0, -.5, -.3, .5]]) top_(r, m, [x, y, z], g, [1, .85, 1]); const q = bake(g), k = new THREE.Group(); k.add(q); const e = [-1, 1].map(s => top_(.05, mat(0x5a3a4a, { roughness: .2 }), [s * .17, -.36, .65], k)); e.forEach(p => { p.scale.y = 1.4; }); tor(.09, .02, mt(0x5a3a4a), [0, -.43, .655], [0, 0, 3.5], k, 2.4); yanak(k, .32, -.44, .62, .06); return k; };
+const yayBulut = () => { const g = new THREE.Group(), m = mat(0xffd9e6, { roughness: 1, emissive: 0xffb9d2, emissiveIntensity: .25 }); for (const [x, y, z, r] of [[-.72, -.46, 0, .46], [-.2, -.42, .15, .52], [.35, -.44, .1, .5], [.8, -.48, 0, .42], [0, -.5, -.3, .5]]) top_(r, m, [x, y, z], g, [1, .85, 1]); const q = tekParca(g), k = new THREE.Group(); k.add(q); const e = [-1, 1].map(s => top_(.05, mat(0x5a3a4a, { roughness: .2 }), [s * .17, -.36, .65], k)); e.forEach(p => { p.scale.y = 1.4; }); tor(.09, .02, mt(0x5a3a4a), [0, -.43, .655], [0, 0, 3.5], k, 2.4); yanak(k, .32, -.44, .62, .06); return k; };
 
 // Tut ve götür: dene(g, p, son) true dönerse parça yerine oturmuştur. son: parmak kalktı
 const gotur = (o, l, hedef, dene, { z = 1, px = 130 } = {}) => new Promise(res => {
@@ -103,7 +101,7 @@ export default {
     // Tohumun çukuru
     const t = new THREE.Group(); sph(1, mt(0xb98a63), [0, 0, 0], [1.25, .22, .8], t); for (let i = 0; i < 10; i++) { const a = i * .628; top_(ras(.12, .2), mt(i % 2 ? 0xc79a72 : 0xa97c57), [Math.cos(a) * 1.05, .06, Math.sin(a) * .65], t); } o.koy(t, SX, 0, -.1); o.cukur = o.ekle(cyl(.42, .3, .1, mt(0x7d5638), [0, 0, 0]), SX, .2, .1); o.cukur.scale.z = .7;
     // Sırık ve basamak yapraklar (büyüyene kadar gizli)
-    const s = bake(sirik(H + 1.6)); o.sirik = o.ekle(s, SX, 0, -.95); s.visible = false;
+    const s = tekParca(sirik(H + 1.6)); o.sirik = o.ekle(s, SX, 0, -.95); s.visible = false;
     o.basamaklar = Array.from({ length: n }, (_, i) => { const yon = i ? (i % 2 ? -1 : 1) : 0, x = SX + yon * 1.65, y = 1.25 + i * YAP, g = new THREE.Group(), l = yaprak(1.3, .85, i % 2 ? YESIL : 0x8ccd74, .15); l.rotation.y = yon < 0 ? Math.PI : 0; if (!yon) l.position.x = .0; g.add(l); tube([[-yon * 1.05, -.16, -.1], [-yon * 1.4, -.35, -.55], [-yon * 1.62, -.6, -.95]], .1, mt(KOYU), g, 12);
       const k = grp(g, [0, -.42, .84]); cyl(.27, .27, .1, mt(0xfffaf0), [0, 0, 0], [1.571, 0, 0], k); tor(.27, .045, mt(ACIK), [0, 0, .04], null, k); const e = label(String(i + 1), { color: '#4f8f45', size: 170 }); e.scale.setScalar(.42); e.position.z = .07; k.add(e); sikistir(g); g.visible = false; return o.basamak(g, x, y, .98, { kapali: true, no: i + 1 }); });
     // Bulut ülkesi
@@ -118,12 +116,12 @@ export default {
     [0xf59a94, 0xfbbb7c, 0xfbe48c, 0xa6de96, 0x92c6f2, 0xbfa8ee].forEach((c, j) => { const g = new THREE.Group(); mesh(new THREE.ExtrudeGeometry(yan, { depth: .52, bevelEnabled: false }), mt(c, .7), [0, 0, 1 - j * .52], null, g); o.koy(g, 0, 0, 0); });
     // Sürprizler
     const tv = o.ekle(pet('tavsan'), 1.9, -.1, -1.9, 0, .85), cl = o.ekle(cali(1.25, 0x8bcb7a), 1.9, 0, -1.2); tv.visible = false; o.surpriz(cl, () => { sfx.good(); tv.visible = true; cue('p_tavsan'); hop(cl, .15); anim(1.5, k => { tv.position.y = -.1 + Math.sin(k * Math.PI) * 1.1; }).then(() => { tv.visible = false; }); });
-    const kz = o.ekle(pet('kuzu'), 38, H - .2, -2, 0, .9), bl = o.ekle(bake(yayBulut()), 38, H + .75, -1.35, 0, .9); kz.visible = false; o.surpriz(bl, () => { sfx.good(); kz.visible = true; cue('p_kuzu'); hop(bl, .2); anim(1.6, k => { kz.position.y = H - .2 + Math.sin(k * Math.PI) * 1.4; }).then(() => { kz.visible = false; }); });
+    const kz = o.ekle(pet('kuzu'), 38, H - .2, -2, 0, .9), bl = o.ekle(tekParca(yayBulut()), 38, H + .75, -1.35, 0, .9); kz.visible = false; o.surpriz(bl, () => { sfx.good(); kz.visible = true; cue('p_kuzu'); hop(bl, .2); anim(1.6, k => { kz.position.y = H - .2 + Math.sin(k * Math.PI) * 1.4; }).then(() => { kz.visible = false; }); });
     // Yuvaların bulut altlıkları
     const nn = o.nn = o.hard ? 5 : 3, CX = o.CX = 44.6; o.nx = i => CX + (i - (nn - 1) / 2) * (o.hard ? 1.45 : 1.85); for (let i = 0; i < nn; i++) for (const [x, r] of [[-.42, .36], [0, .44], [.42, .36]]) o.koy(new THREE.Group().add(top_(r, beyaz(), [0, 0, 0])), o.nx(i) + x, H + .38, -.75);
     // Dostlar
     const D = o.dev = o.ekle(devYap(), 31, H, -2.7); Object.assign(D.userData, { otur: 1, uyku: 1 }); D.userData.basla(); D.userData.setMood(0); o.every((d, t) => D.userData.tick(d, t));
-    const T = o.tavuk = o.ekle(tavuk(), 47.9 + (o.hard ? .9 : 0), H, -.9, -.45); o.every((d, t) => T.userData.tick(d, t));
+    const T = o.tavuk = o.ekle(tavuk(), 47.9 + (o.hard ? .9 : 0), H, -.9, -.45); o.every((d, t) => Math.abs(T.position.x - o.P.x) < 16 && T.userData.tick(d, t));
     o.yildiz([-1.6, 1.2], [.4, 1.2], [2.4, 1.2], ...o.basamaklar.filter((_, i) => i % 2).map(p => [(p.x0 + p.x1) / 2, p.y + 1.35]), [12, H + 1.2], [13.6, H + 1.2], [16.9, H + 2.4], [18.4, H + 3], [21.7, H + 2.9], [25, H + 1.2], [35.6, H + 1.2], [37.4, H + 1.2], [39.2, H + 1.2], [58.7, H + 1.2]); for (let x = 64; x < 84; x += 2.4) o.yildiz([x, yk(x) + 1.25]);
   },
   async oyna(o) {
@@ -162,7 +160,7 @@ export default {
     uz(); zz.forEach(g => shrink(g)); u.uyku = 0; u.setMood(1); await wait(.6); u.poz = 'sevin'; hop(D, .25); sfx.whoosh(); await tell('fa_uyandi'); u.otur = 0; u.poz = 'salla'; o.poz('wave'); await wait(.4); await tell('fa_dev_merhaba'); o.poz('idle'); u.poz = 'dur'; await tell('fa_dev_yumurta');
 
     // 4) Her yuvaya bir yumurta. Dev yanımızda yürür
-    const { nn, CX, nx } = o, NY = H + .72, Y = []; for (let i = 0; i < nn; i++) { const q = o.ekle(new THREE.Group(), nx(i), NY, -.75); const b = bake(yuva()); b.children.forEach(c => { c.castShadow = false; }); q.add(b); Y.push(q); }
+    const { nn, CX, nx } = o, NY = H + .72, Y = []; for (let i = 0; i < nn; i++) { const q = o.ekle(new THREE.Group(), nx(i), NY, -.75); const b = tekParca(yuva()); b.children.forEach(c => { c.castShadow = false; }); q.add(b); Y.push(q); }
     const yx = shuffle(Array.from({ length: nn }, (_, i) => i)), E = yx.map((j, i) => { const g = o.ekle(yumurta(), nx(j) + (i % 2 ? .12 : -.12), H + .36, 1.15); g.rotation.z = i % 2 ? .3 : -.3; return g; }); E.sort((a, b) => a.position.x - b.position.x);
     let dx = D.position.x, hx = 44.9; const dy = o.every(dt => { const h = Math.min(hx, Math.max(dx, P.x + dy.ara)), v = Math.min(3.6, (h - D.position.x) * 2); u.yuru += ((v > .35 ? 1 : 0) - u.yuru) * Math.min(1, dt * 6); if (v > .05) D.position.x += v * dt; D.rotation.y += ((v > .35 ? .75 : 0) - D.rotation.y) * Math.min(1, dt * 5); D.position.z += (-3.3 - D.position.z) * Math.min(1, dt); });
     dy.ara = 2.6; instruct('fa_dev_yuru'); await yuru(o.hard ? 40.1 : 40.6); const W = o.hard ? 11 : 10.2; await o.odak([CX - .5, H + 2.5, 0], W, 6.1); const son = i => V(nx(i), NY + .42, -.72); cue('fa_goster'); await wait(.5); const e0 = E.splice(0, 1)[0]; anim(.8, k => { e0.rotation.z *= 1 - k; }); await arc(e0, son(0), 1.1, .9); sfx.drop(); sparkle(wp(e0).add(V(0, 0, .4)), 12); Y[0].userData.e = e0; await wait(.9); await tell('n1');

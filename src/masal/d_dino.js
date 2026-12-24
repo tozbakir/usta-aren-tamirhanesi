@@ -1,9 +1,7 @@
 // Dinozor Vadisi. Öğrettiği: yüksek-alçak, uzun-kısa, anne-yavru eşleme ve bakım verme
 import { THREE, K, M, wait, anim, to, pop, hop, arc, wiggle, sparkle, emit, tell, cue, instruct, sfx, wp, shuffle, ease, stop, nearest, onPlane, toScreen } from './motor.js';
-import { grp, sph, mesh, V, mt, tohum, ras } from './dekor.js';
+import { grp, sph, mesh, V, mt, tohum, ras, sikistir, kaynat } from './dekor.js';
 import { talk } from '../audio.js';
-import { sikistir } from './oyuncu.js';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 const sin = (a, x, b) => Math.min(b, Math.max(a, x)), yum = (a, b, x) => { x = sin(0, (x - a) / (b - a), 1); return x * x * (3 - 2 * x); };
 const MAVI = 0x86bdf0, PEMBE = 0xf58fb4, YESIL = 0x7fcdb0, SEFTALI = 0xf7ab84, KREM = 0xfff1d8;
 
@@ -19,7 +17,7 @@ function omurga(n, seg = 36, k = 20) {
   const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); q.setIndex(ix); q.computeVertexNormals(); return q;
 }
 // Hamur parçaları en yakın oynayan gruba kaynatır: grup başına tek çizim
-function kaynat(oynar) { for (const g of oynar) { g.updateWorldMatrix(true, true); const ters = g.matrixWorld.clone().invert(), l = [], gez = q => { for (const c of q.children) { if (oynar.includes(c)) continue; if (c.isMesh && c.material === hamur) l.push(c); gez(c); } }; gez(g); if (l.length < 2) continue; const q = mergeGeometries(l.map(o => { let e = o.geometry; if (e.index) e = e.toNonIndexed(); else e = e.clone(); for (const k of Object.keys(e.attributes)) if (!['position', 'normal', 'color'].includes(k)) e.deleteAttribute(k); return e.applyMatrix4(ters.clone().multiply(o.matrixWorld)); })); for (const o of l) { o.removeFromParent(); o.geometry.dispose(); } mesh(q, hamur, [0, 0, 0], null, g); } }
+function hamurla(oynar) { for (const g of oynar) { g.updateWorldMatrix(true, true); const l = [], gez = q => { for (const c of q.children) { if (oynar.includes(c)) continue; if (c.isMesh && c.material === hamur) l.push(c); gez(c); } }; gez(g); if (l.length < 2) continue; const [q] = kaynat(l, g.matrixWorld.clone().invert()); q.castShadow = q.receiveShadow = true; for (const o of l) { o.removeFromParent(); o.geometry.dispose(); } g.add(q); } }
 const golgesiz = g => { g.traverse(o => { o.castShadow = false; }); return g; };
 const karin = (nx, ny) => yum(-.35, -.8, ny); // alt yüz açık renk
 function yaprakG(l, w, k = .3, ince = .05) { const q = new THREE.SphereGeometry(1, 10, 6), p = q.attributes.position; for (let i = 0; i < p.count; i++) { const x = (p.getX(i) + 1) / 2; p.setXYZ(i, x * l, p.getY(i) * ince - k * l * x * x + Math.abs(p.getZ(i)) * w * .25, p.getZ(i) * w * (1 - x * .35)); } q.computeVertexNormals(); return q; }
@@ -37,7 +35,7 @@ function tepelik(g, tur, c) {
   if (tur === 'tuy') for (const [r, l] of [[-.62, .42], [.62, .42], [0, .56]]) { const e = grp(g, [-r * .24, .37, -.02], [-.12, 0, r]); parca(e, omurga([[0, -.08, 0, .05], [0, .06, 0, .1], [0, l * .62, 0, .15], [0, l * .92, 0, .1], [0, l, 0, .01]], 16, 14), c, [0, 0, 0], null, [1, 1, .62]); }
   else if (tur === 'boynuz') parca(g, omurga([[0, .3, 0, .17], [0, .52, .02, .15], [.05, .76, -.02, .1], [.16, .95, -.06, .05], [.2, 1, -.06, .004]], 18, 14), c); else if (tur === 'top') { parca(g, omurga([[0, .36, 0, .07], [0, .62, 0, .055]], 4, 10), c); top(g, .21, c, [0, .78, 0]); }
 }
-function bitir(g, b, K0, ek, oynar = []) { kaynat([b, K0, ...oynar]); // ortak canlılık: soluk, bakış, çiğneme, kükreme, dans
+function bitir(g, b, K0, ek, oynar = []) { hamurla([b, K0, ...oynar]); // ortak canlılık: soluk, bakış, çiğneme, kükreme, dans
   const u = g.userData, { goz, ag } = K0.userData; golgesiz(ag); goz.forEach(golgesiz); M.alive(g, goz, ag); const base = u.tick; Object.assign(u, { b, kafa: K0, ye: 0, bag: 0, dans: 0, hiz: 0, faz: 0, kr: K0.rotation.clone() });
   u.tick = (dt, t) => { u.ye -= dt; u.bag -= dt; u.talking = u.ye > 0 || u.bag > 0; base(dt, t); const w = t * 1.9 + u.ofs, d = u.dans; b.scale.set(1, 1 + Math.sin(w) * .012 + (d ? Math.sin(t * 9 + u.ofs) * .03 : 0), 1); K0.rotation.set(u.kr.x + Math.sin(w * .6) * .04 + (u.bag > 0 ? -.3 : 0) + (u.ye > 0 ? Math.sin(t * 13) * .05 : 0), u.kr.y + Math.sin(w * .43) * .08, u.kr.z + Math.sin(w * .5) * .05 + (d ? Math.sin(t * 4.5 + u.ofs) * .16 : 0)); b.rotation.z = d ? Math.sin(t * 4.5 + u.ofs) * .05 : 0; b.position.y = -u.h + (d ? Math.abs(Math.sin(t * 4.5 + u.ofs)) * .16 * d : 0); ek?.(dt, t, u); };
   return g;
@@ -111,7 +109,7 @@ function kopru() {
   n.push([45.7, .52, -1.75, .4], [45.95, .5, -1.95, .05]); parca(g, omurga(n, 110, 28), 0xb3a4ea, [0, 0, 0], null, null, KREM, karin); for (const [x, z] of [[37.2, .7], [39.4, .7], [37.2, -.8], [39.4, -.8]]) parca(g, omurga([[x, 2.1, z * .9, .01], [x, 1.9, z * .9, .34], [x, 1.2, z, .56], [x, .2, z, .5], [x, -.8, z, .5], [x, -1.5, z, .56]], 20, 18), 0xb3a4ea);
   kesik(g, [[37, 2.35, 1.13, .2, -.2], [38, 2.3, 1.36, .28], [39, 2.2, 1.28, .2, .2], [38.5, 1.5, 1.32, .16], [36, 2.05, .66, .15, -.2], [40.4, 1.95, .86, .15, .3]], 0x9686d6);
   const f = kafa(0xb3a4ea, { s: 1.45, iris: 0x4a9a6a }); f.position.set(46.1, .7, -1.95); f.rotation.set(-.05, -.12, 0); g.add(f); for (const e of [-1, 1]) { const k = grp(f, [e * .2, .4, -.05], [0, 0, -e * .3]); parca(k, omurga([[0, 0, 0, .06], [0, .2, 0, .05]], 4, 10), 0xb3a4ea); top(k, .085, 0xffd98a, [0, .24, 0]); }
-  const { goz, ag } = f.userData; kaynat([g]); golgesiz(ag); goz.forEach(golgesiz); M.alive(g, goz, ag); g.userData.kafa = f; return g;
+  const { goz, ag } = f.userData; hamurla([g]); golgesiz(ag); goz.forEach(golgesiz); M.alive(g, goz, ag); g.userData.kafa = f; return g;
 }
 
 export default {

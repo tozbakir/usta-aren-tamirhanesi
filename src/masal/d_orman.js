@@ -1,7 +1,6 @@
 // 1. masal: Üç Ayıcık Ormanı. Öğrettiği: büyük, orta, küçük (ayırt etme, eşleştirme) ve nazik davranma
 import { THREE, K, M, wait, anim, to, pop, hop, arc, sparkle, emit, tell, cue, instruct, sfx, wp, shuffle, ease } from './motor.js';
-import { grp, rbox, sph, cyl, cap, tor, mesh, V, mt, agac, cali, cicek, ot, mantar, kaya, tepe, tohum, ras } from './dekor.js';
-import { pet } from '../models2.js';
+import { grp, rbox, sph, cyl, cap, tor, mesh, V, mt, agac, cali, cicek, ot, mantar, kaya, tepe, tohum, ras, pet } from './dekor.js';
 const canli = (o, g) => { o.every((d, t) => { const u = g.userData, k = 1 + Math.sin(t * 2.2 + g.position.x) * .015; g.scale.set(u.s, u.s * k, u.s); }); return g; };
 const ayi = (o, s) => { const g = pet('ayi'); g.userData.s = s; g.scale.setScalar(s); return canli(o, g); };
 const iz = s => { const g = new THREE.Group(), m = mt(0x8f6846); sph(.34, m, [0, 0, 0], [1, .85, .22], g); for (const [x, y, r] of [[-.3, .36, .11], [-.1, .46, .12], [.12, .46, .12], [.31, .36, .11]]) sph(r, m, [x, y, 0], [1, 1.1, .5], g); g.scale.setScalar(s); return g; };

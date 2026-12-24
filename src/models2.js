@@ -1,9 +1,9 @@
 // İkinci ve üçüncü adanın arkadaşları: ön taraf +x (saç kurutma makinesinin yüzü +z)
 import { THREE } from './core.js';
-import { VEH, V, mat, mesh, rbox, sph, cyl, cap, tor, tube, ext, prof, grp, glass, dark, chrome, steel, white, gold, red, rubber, lampY, eye, mouth, wheelsFor, face, lamps } from './models.js';
-export const lathe = (pts, m, p, r, g, n = 36) => mesh(new THREE.LatheGeometry(new THREE.SplineCurve(pts.map(q => new THREE.Vector2(...q))).getPoints(28).map(q => { q.x = Math.max(0, q.x); return q; }), n), m, p, r, g);
+import { VEH, G, V, mat, mesh, rbox, sph, cyl, cap, tor, tube, ext, prof, grp, glass, dark, chrome, steel, white, gold, red, rubber, lampY, eye, mouth, wheelsFor, face, lamps } from './models.js';
+export const lathe = (pts, m, p, r, g, n = 36) => mesh(G('l' + [n, pts], () => new THREE.LatheGeometry(new THREE.SplineCurve(pts.map(q => new THREE.Vector2(...q))).getPoints(28).map(q => { q.x = Math.max(0, q.x); return q; }), n)), m, p, r, g);
 const AX = [0, 0, -Math.PI / 2]; // y eksenini +x yönüne yatır
-export const cone = (r, h, m, p, r2, g, n = 18) => mesh(new THREE.ConeGeometry(r, h, n), m, p, r2, g);
+export const cone = (r, h, m, p, r2, g, n = 18) => mesh(G('n' + [r, h, n], () => new THREE.ConeGeometry(r, h, n)), m, p, r2, g);
 
 Object.assign(VEH, {
   araba(g, P) {
@@ -99,7 +99,7 @@ Object.assign(VEH, {
   roket(g, P) {
     lathe([[.45, .75], [.72, 1], [.95, 1.6], [.98, 2.15], [.84, 2.7], [.6, 3.1]], P, [0, 0, 0], null, g, 44); lathe([[.62, 3.08], [.42, 3.4], [.18, 3.65], [0, 3.72]], white, [0, 0, 0], null, g, 40); tor(.62, .06, gold, [0, 3.08, 0], [1.571, 0, 0], g); tor(.74, .06, gold, [0, 1.02, 0], [1.571, 0, 0], g); cyl(.45, .56, .4, dark, [0, .6, 0], null, g);
     const or = mat(0xffc21a, { roughness: .35 }); for (let i = 0; i < 4; i++) { const a = grp(g, [0, 0, 0], [0, i * 1.571 + .785, 0]); ext(prof([[.62, .95], [.9, 1.65], [1.3, .95], [1.45, .14], [1.2, .14], [1, .6]], .1), .12, .05, or, [0, 0, 0], null, a); }
-    const fl = grp(g, [0, .42, 0]); [[.42, 1.5, 0xff7a1a], [.28, 1.1, 0xffc21a], [.15, .75, 0xfff6d0]].forEach(([r, h, c]) => { const o = mesh(new THREE.ConeGeometry(r, h, 20), new THREE.MeshBasicMaterial({ color: c, toneMapped: false }), [0, -h / 2, 0], [Math.PI, 0, 0], fl); o.castShadow = false; }); fl.visible = false;
+    const fl = grp(g, [0, .42, 0]); [[.42, 1.5, 0xff7a1a], [.28, 1.1, 0xffc21a], [.15, .75, 0xfff6d0]].forEach(([r, h, c]) => { const o = mesh(G('n' + [r, h, 20], () => new THREE.ConeGeometry(r, h, 20)), new THREE.MeshBasicMaterial({ color: c, toneMapped: false }), [0, -h / 2, 0], [Math.PI, 0, 0], fl); o.castShadow = false; }); fl.visible = false;
     g.userData.wheels = []; g.userData.flame = fl; g.userData.extra = (dt, t) => { if (fl.visible) fl.scale.set(1 + Math.sin(t * 31) * .1, 1 + Math.sin(t * 24) * .22, 1 + Math.sin(t * 31) * .1); };
     return { eyes: face(g, .73, 2.24, .3, .31, P, 0x2f8fe0, 1.6, .62, .985), roof: [0, 3.55, 0], color: 0xe8283a };
   }

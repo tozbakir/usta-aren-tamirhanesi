@@ -1,6 +1,4 @@
 // Karakterler, araçlar ve sahne dekoru: hepsi kodla modellenir, dış dosya gerekmez
-import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { THREE, discard } from './core.js';
 
 export const COLORS = {
@@ -25,23 +23,67 @@ export function paintMat(color) {
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform mat4 uInv; varying vec3 vLoc;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLoc=(uInv*modelMatrix*vec4(transformed,1.)).xyz;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform vec3 uNew; uniform vec4 uS[${MAXS}]; uniform int uN; varying vec3 vLoc;`)
-      .replace('#include <color_fragment>', `#include <color_fragment>\nfloat pk=0.; for(int i=0;i<${MAXS};i++){ if(i>=uN) break; float wob=.05*sin(vLoc.x*13.+vLoc.y*9.)*cos(vLoc.y*11.-vLoc.z*12.); pk=max(pk,1.-smoothstep(uS[i].w-.05,uS[i].w,distance(vLoc,uS[i].xyz)+wob)); } diffuseColor.rgb=mix(diffuseColor.rgb,uNew,pk);`);
+      .replace('#include <color_fragment>', `#include <color_fragment>\nfloat pk=0.; if(uN>0){ float wob=.05*sin(vLoc.x*13.+vLoc.y*9.)*cos(vLoc.y*11.-vLoc.z*12.); for(int i=0;i<${MAXS};i++){ if(i>=uN||pk>=1.) break; pk=max(pk,1.-smoothstep(uS[i].w-.05,uS[i].w,distance(vLoc,uS[i].xyz)+wob)); } } diffuseColor.rgb=mix(diffuseColor.rgb,uNew,pk);`);
   };
   m.customProgramCacheKey = () => 'boya';
   return m;
 }
 
 export const V = (x, y, z) => new THREE.Vector3(x, y, z);
+
+// ---------- Paylaşılan geometri deposu ----------
+// ortakla(f) içinde kurulan kahraman ve araçların parçaları bir kez üretilir, ekran kartında kalır, silinmez.
+// (three 0.180: gölge geçişinde yüklenip silinen geometri, sonra gölgesiz bir parçada kullanılırsa hiç yüklenmez ve parça görünmez.)
+// Depoya giren geometri yerinde DEĞİŞTİRİLMEZ. Anahtarlar koddaki sabit ölçülerdir, depo sınırsız büyümez.
+// Dışarıdan (oyunlardan) çağrılan sph, rbox vb. her seferinde kendine ait, değiştirilebilir geometri verir.
+const depo = new Map(); let acik = 0;
+export function sakla(g) { g.userData.ortak = true; g.dispose = () => {}; g.clone = () => { const q = new THREE.BufferGeometry().copy(g); q.userData = {}; return q; }; if (!g.boundingSphere) g.computeBoundingSphere(); return g; }
+export function G(k, f) { if (!acik) return f(); let g = depo.get(k); if (!g) { g = sakla(f()); g.deleteAttribute('uv'); depo.set(k, g); } return g; }
+export const ortakla = f => (...a) => { acik++; try { return f(...a); } finally { acik--; } };
+
+// Parçaları [geometri, matris] tek sıralı (index) geometride birleştirir; ortak köşeler çoğaltılmaz
+export function birles(l, ad = ['position', 'normal']) {
+  let n = 0, m = 0; for (const [g] of l) { const c = g.attributes.position.count; n += c; m += g.index ? g.index.count : c; }
+  const out = new THREE.BufferGeometry(), I = new (n > 65535 ? Uint32Array : Uint16Array)(m), nm = new THREE.Matrix3(), v = V(0, 0, 0); let a = 0, b = 0;
+  const D = ad.map(k => { const s = k === 'uv' ? 2 : 3, q = new THREE.BufferAttribute(new Float32Array(n * s), s); out.setAttribute(k, q); return [k, q.array, s]; });
+  for (const [g, w] of l) {
+    const c = g.attributes.position.count, ix = g.index?.array, r = ix ? ix.length : c, ters = w.determinant() < 0; nm.getNormalMatrix(w);
+    for (const [k, d, s] of D) { const q = g.attributes[k]; for (let i = 0, j = a * s; i < c; i++, j += s) { v.fromBufferAttribute(q, i); if (k === 'position') v.applyMatrix4(w); else if (k === 'normal') v.applyNormalMatrix(nm); d[j] = v.x; d[j + 1] = v.y; if (s > 2) d[j + 2] = v.z; } }
+    for (let i = 0; i < r; i++) I[b + i] = a + (ix ? ix[i] : i); if (ters) for (let i = b; i < b + r; i += 3) { const t = I[i]; I[i] = I[i + 2]; I[i + 2] = t; } a += c; b += r;
+  }
+  out.setIndex(new THREE.BufferAttribute(I, 1)); return out;
+}
+// Aynı malzemeli kardeş parçaları tek çizime indirir. `ad` verilirse sonuç depolanır (aynı model yeniden kurulunca hazır gelir)
+function kaynat(g, l, ad) {
+  for (const o of l) o.updateMatrix(); const f = () => birles(l.map(o => [o.geometry, o.matrix]), ['position', 'normal', ...(l[0].material.vertexColors ? ['color'] : [])]);
+  const m = new THREE.Mesh(ad ? G(ad, f) : f(), l[0].material); m.castShadow = l[0].castShadow; m.receiveShadow = l[0].receiveShadow; for (const o of l) g.remove(o); g.add(m); return m;
+}
+// Aynı grupta duran, aynı malzemeli parçaları birleştirir (tablette çizim sayısı düşer). Göz ve ağız gibi oynayanlara dokunmaz.
+export function sikistir(kok, atla = [], ad) {
+  let no = 0; const gez = g => {
+    if (atla.includes(g)) return; const by = new Map();
+    for (const c of [...g.children]) { if (c.isMesh && !c.children.length && !c.material.map && !c.material.transparent) { const k = c.material.uuid + (c.castShadow ? 1 : 0); (by.get(k) || by.set(k, []).get(k)).push(c); } else if (!c.isMesh) gez(c); }
+    for (const l of by.values()) if (l.length > 1) kaynat(g, l, ad && ad + '#' + no++);
+  }; gez(kok); return kok;
+}
 export function mesh(geo, m, p = [0, 0, 0], r, parent) {
   const o = new THREE.Mesh(geo, m); o.position.set(...p); if (r) o.rotation.set(...r); o.castShadow = o.receiveShadow = true; parent?.add(o); return o;
 }
-export const rbox = (w, h, d, r, m, p, rr, g) => mesh(new RoundedBoxGeometry(w, h, d, 4, Math.min(r, w / 2.01, h / 2.01, d / 2.01)), m, p, rr, g);
-export const sph = (r, m, p, s, g) => { const o = mesh(new THREE.SphereGeometry(r, 28, 20), m, p, null, g); if (s) o.scale.set(...s); return o; };
-export const cyl = (r1, r2, h, m, p, r, g, n = 28) => mesh(new THREE.CylinderGeometry(r1, r2, h, n), m, p, r, g);
-export const cap = (r, l, m, p, r2, g) => mesh(new THREE.CapsuleGeometry(r, l, 8, 18), m, p, r2, g);
-export const tor = (r, t, m, p, r2, g, a = 6.2832) => mesh(new THREE.TorusGeometry(r, t, 14, 36, a), m, p, r2, g);
-export const tube = (pts, r, m, g, seg = 28) => mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => p.isVector3 ? p : V(...p))), seg, r, 10), m, [0, 0, 0], null, g);
-export function ext(shape, d, b, m, p, r, g) { const e = new THREE.ExtrudeGeometry(shape, { depth: d, bevelEnabled: b > 0, bevelSize: b, bevelThickness: b, bevelSegments: 4, curveSegments: 20 }); e.translate(0, 0, -d / 2); return mesh(e, m, p, r, g); }
+// Küçük parçada yay adımı azalır: kenar, 12,9 inç ekranda (birim başına ~340 piksel) yarım pikselden az oynar
+const ks = r => r <= .02 ? 2 : r <= .045 ? 3 : 4, dilim = r => Math.max(8, Math.min(28, Math.ceil(45 * Math.sqrt(r)) * 2));
+// RoundedBoxGeometry'nin aynısı, ama köşeleri paylaşır (2916 yerine 600 köşe)
+function kutu(w, h, d, r) {
+  const n = ks(r) * 2 + 1, g = new THREE.BoxGeometry(1, 1, 1, n, n, n), P = g.attributes.position.array, N = g.attributes.normal.array, q = V(0, 0, 0), y = .5 / n, B = [w / 2 - r, h / 2 - r, d / 2 - r];
+  for (let i = 0; i < P.length; i += 3) { q.fromArray(P, i); q.set(q.x - Math.sign(q.x) * y, q.y - Math.sign(q.y) * y, q.z - Math.sign(q.z) * y).normalize().toArray(N, i); for (let k = 0; k < 3; k++) P[i + k] = B[k] * Math.sign(P[i + k]) + N[i + k] * r; }
+  g.type = 'YuvarlakKutu'; g.deleteAttribute('uv'); g.clearGroups(); return g;
+}
+export const rbox = (w, h, d, r, m, p, rr, g) => { r = Math.min(r, w / 2.01, h / 2.01, d / 2.01); return mesh(G('k' + [w, h, d, r], () => kutu(w, h, d, r)), m, p, rr, g); };
+export const sph = (r, m, p, s, g) => { const o = mesh(G('s' + r, () => { const n = dilim(r); return new THREE.SphereGeometry(r, n, Math.round(n * 5 / 7)); }), m, p, null, g); if (s) o.scale.set(...s); return o; };
+export const cyl = (r1, r2, h, m, p, r, g, n = 28) => mesh(G('c' + [r1, r2, h, n], () => new THREE.CylinderGeometry(r1, r2, h, n)), m, p, r, g);
+export const cap = (r, l, m, p, r2, g) => mesh(G('p' + [r, l], () => r <= .035 ? new THREE.CapsuleGeometry(r, l, 5, 14) : new THREE.CapsuleGeometry(r, l, 8, 18)), m, p, r2, g);
+export const tor = (r, t, m, p, r2, g, a = 6.2832) => mesh(G('t' + [r, t, a], () => new THREE.TorusGeometry(r, t, t <= .045 ? 10 : 14, r <= .15 ? 24 : 36, a)), m, p, r2, g);
+export const tube = (pts, r, m, g, seg = 28) => { pts = pts.map(p => p.isVector3 ? p : V(...p)); return mesh(G('b' + [r, seg, pts.map(p => p.toArray())], () => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), seg, r, 10)), m, [0, 0, 0], null, g); };
+export function ext(shape, d, b, m, p, r, g) { return mesh(G('e' + [d, b, shape.getPoints(4).map(q => q.toArray())], () => { const e = new THREE.ExtrudeGeometry(shape, { depth: d, bevelEnabled: b > 0, bevelSize: b, bevelThickness: b, bevelSegments: 4, curveSegments: 20 }); e.translate(0, 0, -d / 2); return e; }), m, p, r, g); }
 // Pahlı köşeli çokgen: gövde yan profilleri için
 export function prof(pts, r = .15) {
   const s = new THREE.Shape(), n = pts.length;
@@ -57,12 +99,8 @@ export const grp = (g, p = [0, 0, 0], r) => { const o = new THREE.Group(); o.pos
 // Durağan modeli malzeme başına tek parçaya indir (tablette çizim sayısını azaltır)
 export function bake(g) {
   g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert(), by = new Map(), out = new THREE.Group();
-  g.traverseVisible(o => {
-    if (!o.isMesh) return; let q = o.geometry.clone(); if (q.index) q = q.toNonIndexed();
-    for (const k of Object.keys(q.attributes)) if (!['position', 'normal', o.material.map && 'uv', o.material.vertexColors && 'color'].includes(k)) q.deleteAttribute(k);
-    q.applyMatrix4(inv.clone().multiply(o.matrixWorld)); (by.get(o.material) || by.set(o.material, []).get(o.material)).push(q);
-  });
-  for (const [m, l] of by) { const o = new THREE.Mesh(mergeGeometries(l), m); o.castShadow = !m.transparent; o.receiveShadow = true; out.add(o); }
+  g.traverseVisible(o => { if (o.isMesh) (by.get(o.material) || by.set(o.material, []).get(o.material)).push([o.geometry, inv.clone().multiply(o.matrixWorld)]); });
+  for (const [m, l] of by) { const o = new THREE.Mesh(birles(l, ['position', 'normal', ...(m.map ? ['uv'] : []), ...(m.vertexColors ? ['color'] : [])]), m); o.castShadow = !m.transparent; o.receiveShadow = true; out.add(o); }
   out.position.copy(g.position); out.rotation.copy(g.rotation); out.scale.copy(g.scale); return out;
 }
 
@@ -75,17 +113,17 @@ export function label(text, o = {}) {
 }
 
 // ---------- Yüz ----------
+export const hlM = new THREE.MeshBasicMaterial({ color: 0xffffff }); // göz parıltısı
 const eyeW = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .12, clearcoat: 1 });
 export function eye(r, iris = 0x2f8fe0, lid = 0xffffff) {
   const g = new THREE.Group(), ball = grp(g);
-  mesh(new THREE.SphereGeometry(r, 32, 24), eyeW, [0, 0, 0], null, ball);
-  const capG = (a, k) => { const q = new THREE.SphereGeometry(r * k, 32, 12, 0, 6.2832, 0, a); q.rotateX(Math.PI / 2); return q; };
+  mesh(G('gt' + r, () => new THREE.SphereGeometry(r, 32, 24)), eyeW, [0, 0, 0], null, ball);
+  const capG = (a, k) => G('gk' + [r, a, k], () => new THREE.SphereGeometry(r * k, 32, 12, 0, 6.2832, 0, a).rotateX(Math.PI / 2));
   mesh(capG(.62, 1.012), mat(new THREE.Color(iris).multiplyScalar(.45).getHex(), { roughness: .1 }), [0, 0, 0], null, ball);
   mesh(capG(.54, 1.018), mat(iris, { roughness: .1, emissive: iris, emissiveIntensity: .18 }), [0, 0, 0], null, ball);
   mesh(capG(.31, 1.026), black, [0, 0, 0], null, ball);
-  const hl = new THREE.MeshBasicMaterial({ color: 0xffffff });
-  mesh(new THREE.SphereGeometry(r * .13, 10, 8), hl, [r * .25, r * .3, r * .93], null, g); mesh(new THREE.SphereGeometry(r * .06, 8, 6), hl, [-r * .2, -r * .2, r * .97], null, g);
-  const half = new THREE.SphereGeometry(r * 1.07, 28, 14, 0, 6.2832, 0, Math.PI / 2);
+  const hl = [mesh(G('gh' + r, () => new THREE.SphereGeometry(r * .13, 10, 8)), hlM, [r * .25, r * .3, r * .93], null, g), mesh(G('gn' + r, () => new THREE.SphereGeometry(r * .06, 8, 6)), hlM, [-r * .2, -r * .2, r * .97], null, g)]; if (acik) kaynat(g, hl, 'gp' + r);
+  const half = G('gy' + r, () => new THREE.SphereGeometry(r * 1.07, 28, 14, 0, 6.2832, 0, Math.PI / 2));
   const L = mesh(half, lid.isMaterial ? lid : mat(lid), [0, 0, 0], null, g), D = mesh(half, L.material, [0, 0, 0], null, g);
   g.userData = { ball, set(open) { L.rotation.x = -1.0 + (1 - open) * 1.15; D.rotation.x = Math.PI + 1.0 - (1 - open) * .75; } };
   g.userData.set(1); ball.traverse(o => o.castShadow = false); return g;
@@ -95,7 +133,7 @@ export function mouth(w = .5) {
   const smile = grp(g, [0, w * .22, 0]); tor(w * .5, w * .055, lip, [0, 0, 0], [0, 0, Math.PI + .45], smile, Math.PI - .9);
   const s = new THREE.Shape(); s.moveTo(-w * .46, 0); s.quadraticCurveTo(0, w * .1, w * .46, 0); s.bezierCurveTo(w * .42, -w * .62, -w * .42, -w * .62, -w * .46, 0);
   const open = grp(g, [0, w * .05, 0]); ext(s, .01, .012, inner, [0, 0, 0], null, open);
-  const te = mesh(new THREE.CapsuleGeometry(w * .065, w * .52, 6, 12), white, [0, -w * .05, .02], [0, 0, Math.PI / 2], open); te.scale.z = .3;
+  const te = mesh(G('di' + w, () => new THREE.CapsuleGeometry(w * .065, w * .52, 6, 12)), white, [0, -w * .05, .02], [0, 0, Math.PI / 2], open); te.scale.z = .3;
   sph(w * .17, mat(0xff7d8c), [0, -w * .32, .008], [1.2, .6, .12], open);
   g.traverse(o => o.castShadow = false);
   g.userData.mood = 1; g.userData.talk = 0;
@@ -128,8 +166,9 @@ function wheel(r, w, rimC = 0xfff3dc, knob = false) {
     flat(k) { tire.scale.set(1 + k * .06, 1 - k * .2, 1 + k * .12); g.position.y = g.userData.y - k * r * .2; } };
   return g;
 }
+const teker = new Map(); // her ölçü bir kez pişer, araçlar arasında paylaşılır
 export function wheelsFor(g, list, r, w, rimC, knob) {
-  const L = []; const m = bakeWheel(wheel(r, w, rimC, knob));
+  const L = [], ad = [r, w, rimC, knob] + ''; let m = teker.get(ad); if (!m) { m = bakeWheel(wheel(r, w, rimC, knob)); m.traverse(o => { if (o.isMesh) sakla(o.geometry); }); teker.set(ad, m); }
   for (const [x, z] of list) { const q = m.clone(true); const c = q.children; q.position.set(x, r, z); if (z < 0) q.rotation.y = Math.PI; q.userData = { tire: c[0], rim: c[1], r, w, y: r }; q.userData.flat = k => { c[0].scale.set(1 + k * .07, 1 - k * .24, 1 + k * .2); q.position.y = q.userData.wy = r - k * r * .23; }; q.userData.wy = r; g.add(q); L.push(q); }
   g.userData.wheels = L;
 }
@@ -162,7 +201,7 @@ export const VEH = {
     cyl(.07, .07, .6, chrome, [-1.35, 2.45, .4], null, top);
     ext(prof([[-.5, 1.35], [.98, 1.35], [.98, 1.7], [.72, 2.95], [-.45, 2.95]], .22), 1.18, .1, P, [0, 0, .1], null, top); rbox(.1, .9, 1.12, .24, white, [.98, 2.25, .1], [0, 0, .2], top); for (const s of [.79]) rbox(.8, .85, .05, .18, glass, [.12, 2.25, s + .04], null, top);
     const arm = grp(top, [.75, 1.55, -.78]), b1 = ext(prof([[-.15, -.12], [.2, -.2], [1.35, 1.35], [1.2, 1.7], [.85, 1.55]], .15), .22, .05, P, [0, 0, 0], null, arm); const el = grp(arm, [1.18, 1.5, 0]); ext(prof([[-.25, .15], [.1, .22], [1, -1.05], [.85, -1.2]], .1), .2, .05, P, [0, 0, 0], null, el); for (const [o, x, y] of [[arm, 0, 0], [el, 0, 0]]) cyl(.13, .13, .44, gold, [x, y, 0], [1.571, 0, 0], o);
-    const bk = grp(el, [.93, -1.12, 0]); ext(prof([[-.12, .1], [.2, .05], [.42, -.45], [.1, -.75], [-.5, -.62], [-.3, -.42], [-.02, -.42]], .08), .7, .05, dark, [0, 0, 0], null, bk); for (const z of [-.25, 0, .25]) mesh(new THREE.ConeGeometry(.07, .22, 10), chrome, [-.55, -.64, z], [0, 0, 1.8], bk); cyl(.09, .09, .5, gold, [0, 0, 0], [1.571, 0, 0], bk);
+    const bk = grp(el, [.93, -1.12, 0]); ext(prof([[-.12, .1], [.2, .05], [.42, -.45], [.1, -.75], [-.5, -.62], [-.3, -.42], [-.02, -.42]], .08), .7, .05, dark, [0, 0, 0], null, bk); for (const z of [-.25, 0, .25]) mesh(G('kepce', () => new THREE.ConeGeometry(.07, .22, 10)), chrome, [-.55, -.64, z], [0, 0, 1.8], bk); cyl(.09, .09, .5, gold, [0, 0, 0], [1.571, 0, 0], bk);
     rbox(.24, .3, 1.5, .11, chrome, [1.12, 1.35, .1], null, top); lamps(top, 1.05, 1.62, .5, .1); sph(.13, mat(0xff8b1f, { emissive: 0xff6a00, emissiveIntensity: .5 }), [-.1, 3.12, -.38], [1, .9, 1], top);
     Object.assign(g.userData, { arm, elbow: el, bucket: bk, top, wheels: [] });
     return { eyes: (() => { const r = face(top, .93, 2.3, .28, .29, P, 0x3aa55a, 1.62, .5, 1.09); r[0].forEach(e => e.position.x -= .1); r[1].position.z = .1; return r; })(), roof: [.3, 3.05, .1], color: 0xff9a1a };
@@ -202,9 +241,10 @@ export const VEH = {
   }
 };
 const RIMS = [0xfff3dc, 0xff7a1a, 0x3fc1ff, 0xff6fae, 0x5ce07b];
-export function makeVehicle(id, custom = {}) {
+export const makeVehicle = ortakla((id, custom = {}) => {
   const g = new THREE.Group(), holder = new THREE.Group(), P = paintMat(0xffffff); g.add(holder);
-  const r = VEH[id](holder, P), f = g.userData; Object.assign(f, holder.userData);
+  // Kurulduktan sonra yerinde duran eş malzemeli parçalar tek çizime iner
+  const r = VEH[id](holder, P), f = g.userData; sikistir(holder, [...r.eyes[0], r.eyes[1]], id); Object.assign(f, holder.userData);
   const col = custom.color ?? r.color; P.color.set(col); P.userData.u.uNew.value.set(col);
   Object.assign(f, { id, paint: P, holder, color: col, defColor: r.color, roof: r.roof });
   holder.traverse(o => { if (o.isMesh && o.material === P && !o.userData.oynar) { (f.panels ||= []).push(o); } });
@@ -226,7 +266,7 @@ export function makeVehicle(id, custom = {}) {
     if (f.wheels.length) { holder.position.y = sy; for (const w of f.wheels) w.position.y = w.userData.wy - sy - w.position.x * Math.sin(pa); } else holder.scale.y *= 1 + sy * .5; holder.rotation.z = pa;
     f.extra?.(dt, t); acc?.userData.tick?.(dt, t); if (f.siren) { const s = f.sirenOn ? (Math.sin(t * 14) > 0) : null; f.siren.forEach((m, i) => m.emissiveIntensity = s === null ? .4 : (s === !!i ? 2.5 : .2)); }
   }; return g;
-}
+});
 function stickerOf(k, g) {
   if (k === 0) g.add(star3(.24)); else if (k === 1) { for (let i = 0; i < 5; i++) { const t = i * 1.257; sph(.1, mat(0xff8fc0), [Math.cos(t) * .13, Math.sin(t) * .13, 0], [1, 1, .4], g); } sph(.08, gold, [0, 0, .03], [1, 1, .5], g); }
   else if (k === 2) { sph(.21, mat(0xffe257, { roughness: .4 }), [0, 0, 0], [1, 1, .25], g); for (const s of [-1, 1]) sph(.03, black, [s * .07, .05, .05], null, g); tor(.09, .017, black, [0, -.01, .05], [0, 0, 3.5], g, 2.4); }
@@ -265,7 +305,7 @@ export function makeGarage() {
   // Bayraklar ve lambalar
   for (let i = 0; i < 15; i++) { const x = -9 + i * 1.3, y = 6.6 - Math.sin((i % 5) / 4 * 3.14) * .3, c = [0xff5d73, 0xffc21a, 0x3fc1ff, 0x5ce07b, 0xb98bff][i % 5]; const s = new THREE.Shape(); s.moveTo(-.3, 0); s.lineTo(.3, 0); s.lineTo(0, -.6); ext(s, .02, .02, mat(c), [x, y, -4.5], null, st); }
   for (const x of [-3.4, 3.4]) { cyl(.025, .025, 4, dark, [x, 9, -2], null, st); mesh(new THREE.SphereGeometry(.6, 24, 12, 0, 6.3, 0, 1.4), mat(0xffc21a, { side: THREE.DoubleSide }), [x, 6.6, -2], null, st); sph(.22, lampY, [x, 6.72, -2], null, st); }
-  g.add(bake(st)); const pl = grp(g); cyl(3.7, 3.8, .14, mat(0xffe7bd, { roughness: .5 }), [0, .07, 0], null, pl, 64); tor(3.62, .07, mat(0xff8b1f), [0, .13, 0], [1.571, 0, 0], pl); g.userData.floorY = .14; return g;
+  g.add(bake(st)); g.traverse(o => { if (o.isMesh) sakla(o.geometry); }); const pl = grp(g); cyl(3.7, 3.8, .14, mat(0xffe7bd, { roughness: .5 }), [0, .07, 0], null, pl, 64); tor(3.62, .07, mat(0xff8b1f), [0, .13, 0], [1.571, 0, 0], pl); g.userData.floorY = .14; return g;
 }
 export function tree(h = 1, c = 0x5cc05a) { const g = new THREE.Group(); cyl(.12, .18, .9, mat(0x9a5b32), [0, .45, 0], null, g, 10); for (const [x, y, z, r] of [[0, 1.45, 0, .68], [.4, 1.15, .1, .45], [-.4, 1.2, -.05, .48], [.05, 1.95, 0, .45]]) mesh(new THREE.SphereGeometry(r, 14, 10), mat(c, { roughness: .8 }), [x, y, z], null, g); g.scale.setScalar(h); return g; }
 export function pine(h = 1) { const g = new THREE.Group(); cyl(.12, .16, .6, mat(0x8a4f2b), [0, .3, 0], null, g, 10); for (let i = 0; i < 3; i++) mesh(new THREE.ConeGeometry(.75 - i * .18, .9, 16), mat(0x2f9e6b, { roughness: .8 }), [0, .85 + i * .5, 0], null, g); g.scale.setScalar(h); return g; }

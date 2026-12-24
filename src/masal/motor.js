@@ -4,23 +4,22 @@ import * as K from '../core.js';
 import { THREE, wait, anim, to, pop, shrink, ease, hop, arc, wiggle, emit, sparkle, nearest, onPlane, toScreen } from '../core.js';
 import * as M from '../models.js';
 import { grp, mat, V, mesh, sph, cyl, rbox } from '../models.js';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { sfx, say, talk } from '../audio.js';
 import { tell, cue, instruct, btn } from '../ui.js';
 import { match, stop, nope, wp, rnd, shuffle } from '../games.js';
 import { save } from '../save.js';
 import { masalAren, masalKediba } from './oyuncu.js';
-import { gokKubbe, yildizG, mt, ras } from './dekor.js';
+import { gokKubbe, yildizG, mt, ras, birlestir } from './dekor.js';
 export { stop, nope, wp, rnd, shuffle, tell, cue, instruct, say, sfx, wait, anim, to, pop, shrink, ease, hop, arc, wiggle, emit, sparkle, nearest, onPlane, toScreen, THREE, K, M };
 const OK = '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M24 41V10M10 23 24 9l14 14"/></svg>';
 const sin = (a, x, b) => Math.min(b, Math.max(a, x));
 
-// Durağan parçaları malzeme başına birleştir; köşe renklerini korur
-function firinla(g, golge) {
-  g.updateMatrixWorld(true); const by = new Map(), out = new THREE.Group();
-  g.traverseVisible(o => { if (!o.isMesh) return; const c = o.material.vertexColors; let q = o.geometry.clone(); if (q.index) q = q.toNonIndexed(); for (const k of Object.keys(q.attributes)) if (!['position', 'normal', ...(o.material.map ? ['uv'] : []), ...(c ? ['color'] : [])].includes(k)) q.deleteAttribute(k); q.applyMatrix4(o.matrixWorld); (by.get(o.material) || by.set(o.material, []).get(o.material)).push(q); });
-  for (const [m, l] of by) { const o = new THREE.Mesh(mergeGeometries(l), m); o.castShadow = golge && !m.transparent; o.receiveShadow = true; out.add(o); }
-  g.traverse(o => o.geometry?.dispose()); return out;
+// Sahneyi perde kapalıyken hazırla: gölgelendiriciler beklemeden derlenir, sonra gizli ve uzak nesneler dahil her şey tek piksele bir kez çizilir.
+// Böylece bütün geometri ve dokular ekran kartına önceden geçer, bir nesne ilk göründüğünde takılma olmaz.
+export async function onHazirla(sn) {
+  const s = K.scope, S = K.scene, R = K.renderer, b = new THREE.Vector4(); for (const o of S.children) if (o.isInstancedMesh && !o.instanceColor) o.setColorAt(0, new THREE.Color(1, 1, 1)); // parçacıklar
+  await K.isit(S, sn); if (K.scope !== s) return; const eski = []; S.traverse(o => { eski.push(o, o.visible, o.frustumCulled); o.visible = true; o.frustumCulled = false; });
+  R.getScissor(b); R.setScissor(0, 0, 1, 1); R.setScissorTest(true); R.shadowMap.needsUpdate = true; try { R.render(S, K.camera); } finally { R.shadowMap.needsUpdate = true; R.setScissorTest(false); R.setScissor(b); for (let i = 0; i < eski.length; i += 3) { eski[i].visible = eski[i + 1]; eski[i].frustumCulled = eski[i + 2]; } }
 }
 
 export function dunyaKur(ayar = {}) {
@@ -28,9 +27,9 @@ export function dunyaKur(ayar = {}) {
   const o = { r, P, hard: save.level, plat: [], esyalar: [], yildizlar: [], every, kol: false, mod: 'yer', sinir: { x0: -1, y0: .5, y1: 6 }, hizi: 3.3, S };
 
   // ---------- Sahne kurma ----------
-  const havuz = new Map();
-  o.sabit = (g, uzak = g.position.z < -9) => { const k = (uzak ? 'u' : 'y') + Math.floor(g.position.x / (uzak ? 45 : 12)); (havuz.get(k) || havuz.set(k, new THREE.Group()).get(k)).add(g); return g; };
-  o.pisir = () => { for (const [k, g] of havuz) r.add(firinla(g, k[0] === 'y')); havuz.clear(); };
+  const havuz = new Map(); // o.golgeKural(malzeme, ağlar): yakın süslerden hangileri gölge düşürür (yoksa hepsi)
+  o.sabit = (g, uzak = g.position.z < -9, k = (uzak ? 'u' : 'y') + Math.floor(g.position.x / (uzak ? 30 : 12))) => { (havuz.get(k) || havuz.set(k, new THREE.Group()).get(k)).add(g); return g; };
+  o.pisir = () => { for (const [k, g] of havuz) r.add(birlestir(g, { golge: k[0] === 'y' && (o.golgeKural || true) })); havuz.clear(); };
   o.koy = (g, x, y = 0, z = 0, ry = 0, s) => { g.position.set(x, y, z); g.rotation.y = ry; if (s) g.scale.setScalar(s); return o.sabit(g); }; // kımıldamayan süs
   o.ekle = (g, x, y = 0, z = 0, ry = 0, s) => { g.position.set(x, y, z); g.rotation.y = ry; if (s) g.scale.setScalar(s); r.add(g); return g; }; // oynayan nesne
   o.gok = (renkler, sis = [34, 95]) => { const d = gokKubbe(renkler); r.add(d); every(() => d.position.set(K.camera.position.x, 0, 0)); K.scene.fog = new THREE.Fog(renkler[2], ...sis); return d; };
@@ -39,7 +38,7 @@ export function dunyaKur(ayar = {}) {
     const p = { x0, x1, y }; o.plat.push(p); if (!gorsel || typeof y === 'function') return p; const w = x1 - x0, g = grp(null, [(x0 + x1) / 2, y, z]);
     rbox(w, h, d, .4, mt(yan, .95), [0, -h / 2 - .12, 0], null, g); rbox(w + .24, .5, d + .28, .24, mt(ust, .95), [0, -.25, 0], null, g);
     if (sarkik) for (let q = -w / 2 + .3; q < w / 2 - .1; q += ras(.34, .56)) mesh(new THREE.SphereGeometry(ras(.16, .24), 10, 8), mt(ust, .95), [q, -.44, d / 2 + .02], null, g).scale.set(1.15, ras(.8, 1.5), .5);
-    o.sabit(g); return p;
+    o.sabit(g, false, 'yer' + havuz.size); return p; // uzun zemin süslerle birleşmez: onların bölge bölge elenmesini bozar
   };
   // Havada duran basamak: g modelinin üst yüzü y=0 olmalı. o.basamak(...).y değişirse basamak da oynar.
   o.basamak = (g, x, y, w = 1.8, ek = {}) => { o.ekle(g, x, y, 0); const p = { x0: x - w / 2, x1: x + w / 2, y, g, ...ek }; o.plat.push(p); every(() => { if (g.userData.sal) p.y = y + Math.sin(K.time.t * 1.3 + x) * g.userData.sal; g.position.y += (p.y - (p.basi || 0) - g.position.y) * .35; p.basi = (p.basi || 0) * .9; }); return p; };
@@ -103,10 +102,10 @@ export function dunyaKur(ayar = {}) {
   const kGit = h => { if (o.kedibaSerbest) return; kIleri = { yon: P.yon, ax: P.x, p: h.p }; const gen = h.p.x1 - h.p.x0, bx = sin(h.p.x0 + .35, h.x + P.yon * 1.1, Math.max(h.p.x0 + .35, h.p.x1 - .35)); kHava = { t: 0, a: Kb.position.clone(), b: V(gen < 1.6 ? h.x : bx, h.y, -.5) }; Kb.userData.hava = true; sfx.meow(); if (kenarSay++ < 2) wait(.7).then(() => o.kol && kIleri && !kIleri.bitti && !talk.on && cue('m_zipla')); };
 
   // ---------- Kamera ----------
-  const kam = o.kam = { c: null, g: null, w: 9.6, h: 5.4 }; let isikX = 1e9, isikY = 0;
+  const kam = o.kam = { c: null, g: null, w: 9.6, h: 5.4 }; let isikX = 1e9, isikY = 0; const hedefK = [], KD = [0, .12, 1];
   function kamera(dt) {
-    const g = kam.g || { t: [P.x + P.yon * .9 * (o.mod === 'kay' ? 2.6 : 1), P.y + kam.h * .36, 0], d: [.03, .13, 1], w: kam.w, h: kam.h }; const n = [...g.t, ...(g.d || [0, .12, 1]), g.w, g.h];
-    if (!kam.c) kam.c = n; else { const k = 1 - Math.exp(-dt * (kam.g ? 3.4 : 3)); for (let i = 0; i < 8; i++) kam.c[i] += (n[i] - kam.c[i]) * k; } const c = kam.c; K.shot([c[0], c[1], c[2]], [c[3], c[4], c[5]], c[6], c[7], 0);
+    const g = kam.g || { t: [P.x + P.yon * .9 * (o.mod === 'kay' ? 2.6 : 1), P.y + kam.h * .36, 0], d: [.03, .13, 1], w: kam.w, h: kam.h }; const n = hedefK, d = g.d || KD; n[0] = g.t[0]; n[1] = g.t[1]; n[2] = g.t[2]; n[3] = d[0]; n[4] = d[1]; n[5] = d[2]; n[6] = g.w; n[7] = g.h;
+    if (!kam.c) kam.c = [...n]; else { const k = 1 - Math.exp(-dt * (kam.g ? 3.4 : 3)); for (let i = 0; i < 8; i++) kam.c[i] += (n[i] - kam.c[i]) * k; } const c = kam.c; K.shot([c[0], c[1], c[2]], [c[3], c[4], c[5]], c[6], c[7], 0);
     if (Math.abs(c[0] - isikX) > 1.5 || Math.abs(c[1] - isikY) > 1.5) { isikX = c[0]; isikY = c[1]; K.lightRig([isikX, isikY - 1, 0], 9.5); }
   }
   // Kamerayı bir noktaya odakla: at = [x,y,z] bakılan yer, w-h = görünmesi gereken genişlik-yükseklik

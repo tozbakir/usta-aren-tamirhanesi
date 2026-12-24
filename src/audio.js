@@ -9,28 +9,29 @@ export function unlock() {
     const A = window.AudioContext || window.webkitAudioContext; if (!A) return; ctx = new A();
     const comp = ctx.createDynamicsCompressor(); comp.connect(ctx.destination); master = ctx.createGain(); master.gain.value = .55; master.connect(comp); music = ctx.createGain(); music.gain.value = .0; music.connect(comp);
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    setInterval(song, 120); preload();
+    ctx.onstatechange = () => { if (ctx.state === 'interrupted') setTimeout(uyan, 400); }; setInterval(song, 120); preload();
   }
-  if (ctx.state !== 'running') ctx.resume().catch(() => {});
+  uyan();
 }
+// iOS arama, Siri ya da sekme gizlenince sesi 'interrupted' yapar: sayfa görünürken yeniden başlat
+const uyan = () => { if (ctx && !document.hidden && ctx.state !== 'running') ctx.resume().catch(() => {}); };
 addEventListener('pointerdown', unlock, true); addEventListener('pointerup', unlock, true);
-document.addEventListener('visibilitychange', () => { if (!ctx) return; document.hidden ? ctx.suspend() : ctx.resume().catch(() => {}); });
+document.addEventListener('visibilitychange', () => { document.hidden ? ctx?.suspend().catch(() => {}) : uyan(); });
+addEventListener('pageshow', uyan); addEventListener('focus', uyan);
 
-// Bütün sesler sıkıştırılmış halde hazır durur, yalnız son 24'ü açılmış tutulur: tablette bellek dolmasın
+// Bellek sınırlı: son 160 ses sıkıştırılmış (~4 MB), son 20 ses açılmış durur. Hepsinin cihazdaki yeri servis işçisinin önbelleği (sw.js).
 const raw = new Map();
-const bytes = id => { if (!raw.has(id)) raw.set(id, fetch(`voices/${id}.mp3`).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).catch(() => { raw.delete(id); return null; })); return raw.get(id); };
-const load = id => {
-  if (!bufs.has(id)) { bufs.set(id, bytes(id).then(b => { if (!b) throw 0; return new Promise((ok, no) => ctx.decodeAudioData(b.slice(0), ok, no)); }).catch(() => { bufs.delete(id); return null; })); if (bufs.size > 24) bufs.delete(bufs.keys().next().value); }
-  return bufs.get(id);
-};
-// Tamirhane sesleri baştan, masal sesleri o masala girince belleğe alınır
-const ilk = Object.keys(LINES); export async function hazirla(l) { for (let i = 0; i < l.length; i += 6) await Promise.all(l.slice(i, i + 6).map(bytes)); }
-async function preload() { const ids = [...ilk, 'secim', 'secim_usta', 'secim_masal'].sort((a, b) => (LINES[a] || '').length - (LINES[b] || '').length); await hazirla(ids); }
+const tut = (m, id, n, yap) => { const p = m.get(id) || yap(); m.delete(id); m.set(id, p); if (m.size > n) m.delete(m.keys().next().value); return p; };
+const bytes = id => tut(raw, id, 160, () => fetch(`voices/${id}.mp3`).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).catch(() => { raw.delete(id); return null; }));
+const load = id => tut(bufs, id, 20, () => bytes(id).then(b => { if (!b) throw 0; return new Promise((ok, no) => ctx.decodeAudioData(b.slice(0), ok, no)); }).catch(() => { bufs.delete(id); return null; }));
+// Kısa ve sık sözler (sayı, renk, övgü) baştan, masal sesleri o masala girince belleğe alınır; sonra eksikler cihaza iner
+const ilk = Object.keys(LINES); export async function hazirla(l) { for (let i = 0; i < l.length; i += 3) await Promise.all(l.slice(i, i + 3).map(bytes)); try { navigator.serviceWorker?.controller?.postMessage('sesler'); } catch (_) {} }
+const preload = () => hazirla([...ilk, 'secim', 'secim_usta', 'secim_masal'].sort((a, b) => (LINES[a] || '').length - (LINES[b] || '').length).slice(0, 90));
 const setTalk = (on, id = null) => { talk.on = on; talk.id = id; talk.onChange?.(on, id); if (ctx) music.gain.setTargetAtTime(save.music ? (on ? .07 : .17) : 0, ctx.currentTime, .15); };
 export function hush() { token++; if (cur) { try { cur.stop ? cur.stop() : cur.pause(); } catch (_) {} cur = null; } setTalk(false); }
 export function say(...ids) {
-  hush(); const my = token;
-  return (async () => { for (const id of ids) { if (my !== token) return; await one(id, my); } if (my === token) setTalk(false); })();
+  hush(); const my = token, hazir = save.voice && ctx && !window.__fast; if (hazir) ids.slice(1).forEach(bytes);
+  return (async () => { for (const [i, id] of ids.entries()) { if (my !== token) return; const p = one(id, my); if (hazir && ids[i + 1]) load(ids[i + 1]); await p; } if (my === token) setTalk(false); })();
 }
 async function one(id, my) {
   const est = 500 + (LINES[id] || '').length * 65; setTalk(true, id); if (window.__fast) { (window.__said ||= []).push(id); return new Promise(r => setTimeout(r, 5)); }
@@ -47,12 +48,12 @@ async function one(id, my) {
 function tone(f, d = .15, o = {}) {
   if (!ctx || ctx.state !== 'running') return; const t = ctx.currentTime + (o.at || 0), s = ctx.createOscillator(), g = ctx.createGain();
   s.type = o.type || 'sine'; s.frequency.setValueAtTime(f, t); if (o.to) s.frequency.exponentialRampToValueAtTime(o.to, t + d);
-  const v = o.v ?? .3; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + (o.a || .008)); g.gain.exponentialRampToValueAtTime(.0001, t + d); s.connect(g).connect(o.out || master); s.start(t); s.stop(t + d + .02);
+  const v = o.v ?? .3; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + (o.a || .008)); g.gain.exponentialRampToValueAtTime(.0001, t + d); s.connect(g).connect(o.out || master); s.onended = () => g.disconnect(); s.start(t); s.stop(t + d + .02);
 }
 function noise(d = .2, f = 1500, o = {}) {
   if (!ctx || ctx.state !== 'running') return; const t = ctx.currentTime + (o.at || 0), s = ctx.createBufferSource(), q = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = noiseBuf; s.loop = true;
   q.type = o.type || 'bandpass'; q.Q.value = o.q || 1; q.frequency.setValueAtTime(f, t); if (o.to) q.frequency.exponentialRampToValueAtTime(o.to, t + d);
-  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(o.v ?? .3, t + .015); g.gain.exponentialRampToValueAtTime(.0001, t + d); s.connect(q).connect(g).connect(master); s.start(t, Math.random() * .5); s.stop(t + d + .02);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(o.v ?? .3, t + .015); g.gain.exponentialRampToValueAtTime(.0001, t + d); s.connect(q).connect(g).connect(master); s.onended = () => g.disconnect(); s.start(t, Math.random() * .5); s.stop(t + d + .02);
 }
 const last = {}; const lim = (k, ms, f) => { const n = performance.now(); if (n - (last[k] || 0) < ms) return; last[k] = n; f(); };
 export const sfx = {

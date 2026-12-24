@@ -1,8 +1,6 @@
 // Küçük Ejderha: duyguları tanıma, derin nefesle sakinleşme, karanlıktan korkmama, nezaket sözleri
 import { THREE, K, M, wait, anim, to, pop, shrink, hop, arc, wiggle, sparkle, emit, tell, cue, instruct, sfx, wp, shuffle, ease, nearest } from './motor.js';
-import { grp, rbox, sph, cyl, cap, tor, tube, ext, mesh, V, mt, isik, cicek, ot, cali, kaya, tepe, tohum, ras, agac } from './dekor.js';
-import { pet } from '../models2.js';
-import { sikistir } from './oyuncu.js';
+import { grp, rbox, sph, cyl, cap, tor, tube, ext, mesh, V, mt, isik, cicek, ot, cali, kaya, tepe, tohum, ras, agac, sikistir, pet } from './dekor.js';
 const C = { tas: 0xc3afe4, tas2: 0xac97d6, tasA: 0xdccdf2, cati: 0xee8fb3, cati2: 0x8f86dc, altin: 0xf2b84a, ahsap: 0xc08a62, ahsap2: 0xa8744f, cim: 0x9fd49a, hali: 0xe8809f, deri: 0x5cc4ab, deri2: 0x83d9c2, krem: 0xffe9ae, pembe: 0xf48db2, kanat: 0xb298ee };
 const torna = (p, m, g, y = 0, n = 32) => mesh(new THREE.LatheGeometry(new THREE.SplineCurve(p.map(q => new THREE.Vector2(...q))).getPoints(26).map(q => { q.x = Math.max(.001, q.x); return q; }), n), m, [0, y, 0], null, g);
 const kalp = (s, m, g, p = [0, 0, 0], d = .12) => { const h = new THREE.Shape(); h.moveTo(0, -.9); h.bezierCurveTo(-1.5, .1, -.85, 1.05, 0, .42); h.bezierCurveTo(.85, 1.05, 1.5, .1, 0, -.9); const o = ext(h, d / s, .12, m, p, null, g); o.scale.setScalar(s); return o; };
@@ -92,7 +90,8 @@ export default {
   id: 'ejder', renk: 0xd9c6f2, aren: {},
   maket() { const g = new THREE.Group(); const k = kule(1.15, .3, C.cati, true); k.position.set(-.78, 0, -.4); k.scale.setScalar(.95); const k2 = kule(.9, .26, C.cati2); k2.position.set(.8, 0, -.45); k2.scale.setScalar(.85); const e = ejderha(); e.scale.setScalar(.66); e.position.set(0, 0, .1); e.rotation.y = -.12; g.add(k, k2, e); return g; },
   kur(o) {
-    tohum(11); o.gok([0x8f8ae0, 0xc7b2f0, 0xffd3dc, 0xf0c6e0], [36, 105]);
+    tohum(11); const kt = new THREE.Box3(); o.golgeKural = (m, l) => { kt.makeEmpty(); for (const q of l) kt.expandByObject(q, true); return kt.max.z >= -1.5; }; // arkadaki durağan parçalar gölge atmaz
+    o.gok([0x8f8ae0, 0xc7b2f0, 0xffd3dc, 0xf0c6e0], [36, 105]);
     o.yer({ x0: -9, x1: 10.1, ust: C.cim, yan: 0xd6b7c9 }); const kp = o.kopru = o.yer({ x0: 10, x1: 13.7, gorsel: false }); kp.kapali = true;
     o.yer({ x0: 13.6, x1: 28.6, ust: 0xcdb9e8, yan: C.tas2, sarkik: false }); o.yer({ x0: 32.4, x1: 43, y: 1.8, ust: 0xe9bdd0, yan: C.tas2, sarkik: false }); o.yer({ x0: 47.8, x1: 57.6, y: 1.8, ust: 0xd5bfec, yan: C.tas2, sarkik: false }); o.yer({ x0: 80, x1: 102, ust: C.cim, yan: 0xd6b7c9 });
     // Uzaklar: lila tepeler, bulutlar, şato kuleleri
@@ -144,8 +143,7 @@ export default {
   },
   async oyna(o) {
     o.every(dt => { if (o.kol) o.P.sol = Math.max(o.P.sol, o.P.x - 3.5) + (o.mod === 'yuz' && o.P.sol < 80 ? dt * .9 : 0); }); // geri yürünür ama geçilen durağa kadar dönülmez; uçarken ejderha kendi de ağır ağır ilerler
-    // Arkadaki durağan parçalar gölge atmaz: çizim sayısı düşer
-    for (const g of o.r.children) for (const q of g.children) if (q.isMesh && q.castShadow && q.geometry.attributes.position.count > 60) { q.geometry.computeBoundingBox(); const b = q.geometry.boundingBox; if (g.position.lengthSq() === 0 && b.max.z < -1.5) q.castShadow = false; } o.yildizlar.forEach(q => { q.castShadow = false; });
+    o.yildizlar.forEach(q => { q.castShadow = false; });
     const { P, ejder: e } = o, f = e.userData, A = o.aren, Kb = o.kediba;
     instruct('ej_yuru'); await o.yuru(6.5);
     // 1) Kapıyı çal, lütfen de
