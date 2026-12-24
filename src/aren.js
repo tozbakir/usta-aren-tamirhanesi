@@ -39,10 +39,10 @@ function smile() {
   g.userData = { mood: 1, talk: 0, upd() { const u = g.userData; open.scale.y = u.talk > .05 ? .3 + u.talk * .9 : .82; } }; g.traverse(o => { o.castShadow = false; }); return g;
 }
 export function makeAren() {
-  const g = new THREE.Group(), body = grp(g), hips = grp(body, [0, .74, 0]);
+  const g = new THREE.Group(), body = grp(g), hips = grp(body, [0, .74, 0]), legs = [];
   // Bacaklar, kıvrık paça, spor ayakkabı
   for (const s of [-1, 1]) {
-    const l = grp(body, [s * .155, .72, 0], [0, s * .16, s * .035]); mesh(new THREE.LatheGeometry([[.001, .1], [.16, .08], [.172, -.05], [.15, -.3], [.145, -.47], [.13, -.5], [.001, -.5]].map(p => new THREE.Vector2(...p)).reverse(), 28), denim, [0, 0, 0], null, l); tor(.143, .036, denimL, [0, -.45, 0], [Math.PI / 2, 0, 0], l); cyl(.08, .08, .12, cream, [0, -.53, 0], null, l);
+    const l = grp(body, [s * .155, .72, 0], [0, s * .16, s * .035]); legs.push(l); mesh(new THREE.LatheGeometry([[.001, .1], [.16, .08], [.172, -.05], [.15, -.3], [.145, -.47], [.13, -.5], [.001, -.5]].map(p => new THREE.Vector2(...p)).reverse(), 28), denim, [0, 0, 0], null, l); tor(.143, .036, denimL, [0, -.45, 0], [Math.PI / 2, 0, 0], l); cyl(.08, .08, .12, cream, [0, -.53, 0], null, l);
     const sh = grp(l, [0, -.61, .05]); sph(.15, capM, [0, .035, .03], [.92, .74, 1.4], sh); rbox(.27, .075, .46, .037, white, [0, -.065, .035], null, sh); sph(.115, white, [0, -.005, .155], [1.05, .6, .85], sh); for (const z of [.03, .085]) cap(.012, .1, white, [0, .125 - (z - .03) * .5, z], [0, 0, Math.PI / 2], sh);
   }
   // Gövde: tişört ve bahçıvan tulumu tek yumuşak profil
@@ -75,7 +75,7 @@ export function makeAren() {
   const vg = new THREE.SphereGeometry(1, 44, 18), vp = vg.attributes.position; for (let i = 0; i < vp.count; i++) { const x = vp.getX(i) * .43, z = vp.getZ(i); vp.setXYZ(i, x, vp.getY(i) * .024 - x * x * .62 - Math.max(0, z) * .035, z * .36); } vg.computeVertexNormals(); mesh(vg, mat(0xffc93c, { roughness: .7 }), [0, .055, .45], [.06, 0, 0], hat);
   const bd = grp(hat, [0, .232, .505], [-.52, 0, 0]); cyl(.112, .112, .03, white, [0, 0, 0], [Math.PI / 2, 0, 0], bd, 36); tor(.112, .014, mat(0xffc93c), [0, 0, .012], null, bd); const la = label('A', { color: '#e23a26', size: 165 }); la.scale.setScalar(.19); la.position.z = .02; bd.add(la);
 
-  g.scale.setScalar(1); alive(g, eyes, mo); const f = g.userData, base = f.tick; Object.assign(f, { head, arms, pose: 'idle' }); let hopT = 0;
+  g.scale.setScalar(1); alive(g, eyes, mo); const f = g.userData, base = f.tick; Object.assign(f, { head, arms, legs, body, neck, mo, pose: 'idle' }); let hopT = 0;
   // Pozlar: [omuz yana, omuz öne, dirsek]
   f.tick = (dt, t) => {
     base(dt, t); const c = f.pose === 'cheer', w = f.pose === 'wave', br = Math.sin(t * 2.2), k = Math.min(1, dt * 9);

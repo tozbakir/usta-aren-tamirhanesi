@@ -13,6 +13,7 @@ import * as G3 from './games3.js';
 import * as F2 from './finals2.js';
 import { makeAren } from './aren.js';
 import { save, store, reset } from './save.js';
+import * as MS from './masal/index.js';
 
 const CH = [
   { id: 'kamyon', camur: 1, inik: 1, ad: 'Tonton', renk: '#ff9a1a', adim: [c => G.yika(c), c => G.pompa(c), c => G.vida(c), c => G.karistir(c, 'turuncu'), c => G.boya(c, 'turuncu')], son: c => F.surus(c, 'meyve') },
@@ -48,7 +49,7 @@ const mainBtn = (html, f, cls = '') => btn('ana gecici ' + cls, html, f, 'Devam'
 function title() {
   enter('acilis'); const r = K.scope.root; r.add(garage()); const v = M.makeVehicle('kamyon', save.custom.kamyon), a = makeAren(), b = M.makeRobot(); v.position.set(-.35, .14, -1.7); v.rotation.y = -.75; a.position.set(2.5, .14, 1); a.scale.setScalar(1.25); a.rotation.y = -.25; a.userData.pose = 'wave'; b.position.set(-3, .14, .9); b.scale.setScalar(1.1); b.rotation.y = .35; r.add(v, a, b); live(v); live(a); live(b, true);
   shot([0, 1.95, 0], [0, .1, 1], 8.6, 5.4, 0); const l = document.createElement('div'); l.className = 'logo gecici'; l.innerHTML = '<b>Usta Aren</b><span>Çılgın Tamirhane</span>'; $('#arayuz').append(l);
-  mainBtn(ICON.play, () => { sfx.win(); say('merhaba').then(() => { if (state.screen !== 'acilis') return; let d; try { d = JSON.parse(sessionStorage.getItem('devam')); sessionStorage.removeItem('devam'); } catch (_) {} d && CH[d[0]] ? chapter(d[0], d[1]) : map(); }); a.userData.pose = 'cheer'; hop(v, .4); document.querySelector('.ana')?.classList.add('gizli'); }, 'buyuk'); parentBtn();
+  mainBtn(ICON.play, () => { sfx.win(); say('merhaba').then(() => { if (state.screen !== 'acilis') return; let d; try { d = JSON.parse(sessionStorage.getItem('devam')); sessionStorage.removeItem('devam'); } catch (_) {} d && CH[d[0]] ? chapter(d[0], d[1]) : MS.secim(); }); a.userData.pose = 'cheer'; hop(v, .4); document.querySelector('.ana')?.classList.add('gizli'); }, 'buyuk'); parentBtn();
 }
 
 // ---- Harita ----
@@ -70,6 +71,7 @@ function map(to) {
   });
   const lay = () => { if (state.screen !== 'harita') return; for (const p of pads) { const s = toScreen(p.getWorldPosition(V(0, 0, 0)).add(V(0, -.35, 1.35))); p.userData.e.style.transform = `translate(-50%,-50%) translate(${s.x}px,${s.y}px)`; } }; K.scope.onUpdate(lay); if (nx < 99) { const g = pads[nx - Q.a]; K.scope.onUpdate((d, t) => { g.userData.v.position.y = Math.max(0, Math.sin(t * 4)) * .22; }); }
   K.scope.hint = () => pads[nx < 99 ? nx - Q.a : 0].getWorldPosition(V(0, 0, 0)).add(V(0, .5, 0)); let go = false; K.scope.input = { down(x, y) { if (go) return; const p = nearest(x, y, pads, 130); if (!p) return; if (!p.userData.open) { sfx.nope(); K.wiggle(p, .1); instruct('kilitli'); return; } go = true; sfx.good(); hop(p, .6); wait(.45).then(() => chapter(p.userData.i, save.adim[CH[p.userData.i].id] || 0)); } };
+  home(() => MS.secim());
   if (Object.keys(save.done).length) btn('garajim gecici', `<img src="${thumbs.garaj || ''}" alt="">`, () => myGarage(), 'Garajım'); parentBtn();
   const nav = (d, cls, ad) => { const j = page + d; if (j < 0 || j >= ISLES.length) return; const b = btn('ok ada gecici ' + cls, `<img src="${adaResmi(CH[ISLES[j].a].id)}" alt="">` + ICON.play, () => map(j), ad); if (nx === 99 && ISLES.some((q, m) => (m - page) * d > 0 && nextIn(q) !== 99)) b.classList.add('cagir'); }; nav(-1, 'sol', 'Önceki ada'); nav(1, 'sagok', 'Sonraki ada'); const dt = document.createElement('div'); dt.className = 'adalar gecici'; dt.innerHTML = ISLES.map((_, j) => `<i class="${j === page ? 'simdi' : ''}"></i>`).join(''); $('#arayuz').append(dt);
   if (CH.every((_, i) => isDone(i)) && save.trophy !== CH.length) { save.trophy = CH.length; store(); K.confetti(); sfx.win(); tell('tebrik'); } else instruct('harita');
@@ -115,9 +117,10 @@ function panel() {
     const y = p.firstChild?.scrollTop || 0;
     p.innerHTML = '<div class="kutu kaydir"><h2>Ebeveyn ayarları</h2></div>'; const k = p.firstChild, row = (t, d, val, f) => { const e = document.createElement('div'); e.className = 'satir'; e.innerHTML = `<div><b>${t}</b><small>${d}</small></div>`; const b = document.createElement('button'); b.className = 'sec'; b.textContent = val; e.append(b); press(b, () => { f(); store(); draw(); }); k.append(e); };
     row('Zorluk', 'Kolay: 3-4 yaş. Usta: 5-7 yaş, daha çok parça ve sayı.', save.level ? 'Usta' : 'Kolay', () => save.level = save.level ? 0 : 1); row('Müzik', 'Arka plan müziği', save.music ? 'Açık' : 'Kapalı', () => save.music = !save.music); row('Konuşma', 'Cıvata’nın sesli anlatımı', save.voice ? 'Açık' : 'Kapalı', () => save.voice = !save.voice); row('Bölüm kilitleri', 'Açık olursa istediği bölümü seçebilir', save.unlock ? 'Hepsi açık' : 'Sırayla', () => save.unlock = !save.unlock); row('Baştan başla', 'Bütün rozetleri ve boyaları siler', sure ? 'Emin misin?' : 'Sıfırla', () => { if (sure) { reset(); sure = false; } else sure = true; });
-    const x = document.createElement('button'); x.className = 'kapat'; x.textContent = 'Oyuna dön'; k.append(x); k.scrollTop = y; press(x, () => { p.classList.remove('acik'); if (state.screen === 'harita') map(); }); }; draw();
+    const x = document.createElement('button'); x.className = 'kapat'; x.textContent = 'Oyuna dön'; k.append(x); k.scrollTop = y; press(x, () => { p.classList.remove('acik'); if (state.screen === 'harita') map(); else if (state.screen === 'kitap') MS.masalKitabi(); }); }; draw();
 }
 
+MS.baglan({ enter, home, parentBtn, fade, usta: () => map() });
 async function boot() {
   try { await Promise.race([Promise.all([document.fonts.load('800 40px "Baloo 2"', 'Aş1'), document.fonts.load('600 20px "Baloo 2"', 'Aş1')]), new Promise(r => setTimeout(r, 2500))]); } catch (_) {}
   K.onLost.f = () => { try { if (state.screen === 'bolum') sessionStorage.setItem('devam', JSON.stringify([state.i, state.step || 0])); } catch (_) {} }; UI.init(); UI.shotRobot(); for (const k of ACC) { const a = M.ACC[k](); thumbs[k] = UI.snap(a, [.5, .35, 1], 1.55, .32, 160); } { const v = M.makeVehicle('canavar'); v.rotation.y = -.7; v.userData.tick(.01, 0); thumbs.garaj = UI.snap(v, [0, .15, 1], 4.7, 1.6, 200); }
@@ -125,4 +128,4 @@ async function boot() {
 }
 boot().catch(e => { $('#yukleniyor').textContent = 'Oyun açılamadı. Sayfayı yenileyin.'; console.error(e); });
 // Otomatik test kancası
-if (new URLSearchParams(location.search).has('test')) window.__t = { K, CH, G, F, G2, G3, F2, save, state, map, chapter, title, myGarage, reward, talk, panel, THREE, makeAren, M };
+if (new URLSearchParams(location.search).has('test')) window.__t = { K, CH, G, F, G2, G3, F2, save, state, map, chapter, title, myGarage, reward, talk, panel, THREE, makeAren, M, MS };
