@@ -4,11 +4,11 @@
 
 | Bölüm | Tamir adımları | Final | Öğrettiği |
 |---|---|---|---|
-| Tonton Kamyon | yıka, pompala, vidala, renk karıştır, boya | elma toplama | 1-10 sayma, kırmızı + sarı |
-| Kepçik | şekiller, dişliler, sıralı vidalar, boya | kaya yükleme | şekil, büyüklük, 3 + 2 |
+| Tonton Kamyon | yıka, pompala, vidala, renk karıştır, boya | elma toplama | 1-5 sayma, kırmızı + sarı |
+| Kepçik | şekiller, dişliler, noktalı vidalar, boya | kaya yükleme | şekil, büyüklük, 1-3 sayma |
 | İtfaiye Alev | yıka, borular, vidala, boya | yangın söndürme | neden-sonuç, planlama |
 | Gürgür | pompala, kablolar, örüntü, renk, boya, süsle | balonlu sürüş | renk, örüntü, sayı sırası |
-| Köpük | dişliler, kablolar, sıralı vidalar, boya | çamaşır ayırma | sınıflandırma |
+| Köpük | dişliler, kablolar, boya | çamaşır ayırma | sınıflandırma |
 | Şıkır | borular, şekiller, renk karıştır, boya | bulaşık dizme | eşleştirme |
 | **2. ada** | | | |
 | Fıstık (araba) | benzin, büyük-küçük, boya | trafik ışıkları | boş-dolu, büyüklük, trafik kuralı |
@@ -21,7 +21,16 @@
 | Çufçuf (tren) | sayıyla kömür, duygular, boya | yolcu bindirme | sayı kadar verme, duygular |
 | Toprak (traktör) | saklambaç, gölge eşleme, çıkartma | ekme, sulama, toplama | hayvanlar, biçim, büyüme |
 | Tombik (çöp kamyonu) | farklı olan, yarım resimler, boya | geri dönüşüm | ayırt etme, bütünleme, çevre |
-| Işık (roket) | buğulu cam, harfler, süsle | geri sayım, gezegenler | harf, geriye sayma, sıralama |
+| Işık (roket) | buğulu cam, gökyüzü gölgeleri (zorda harfler), süsle | geri sayım, gezegenler | biçim eşleme, geriye sayma, büyüklük |
+| **4. ada** | | | |
+| Zıpır (futbol topu) | üstünde-altında-içinde, paslaşma, boya | penaltı | yer sözcükleri, sıra bekleme |
+| Basket (pota) | topu yerine götürme, alçak-yüksek, çıkartma | basket atma | eşleme, yükseklik, sayma |
+| Rüzgâr (yarış arabası) | eksik parçalar, hızlı-yavaş, süsle | araba yarışı | parça-bütün, hız, sağ-sol |
+| Şifa (ambulans) | vücut bölümleri, bant yapıştırma, boya | hasta dostlara yardım | beden, empati, ihtiyaç anlama |
+| Fırfır (diş fırçası) | dişe iyi gelenler, sıralama, çıkartma | timsahın dişlerini fırçalama | öz bakım, önce-sonra |
+| Kediba | dikiş, hava durumu, süsle | uyku vakti | ince motor, havaya göre seçim, uyku düzeni |
+
+Oyuncağın adı **Kediba** (oyundaki yardımcı) tek kelimedir, ğ ile yazılmaz.
 
 ## Çalıştırma
 `index.html` tarayıcıda açılır; ek kurulum gerekmez. Ayarlar (zorluk, ses, kilitler, sıfırlama) için sağ üstteki çarka 1,5 saniye basılı tutun.
@@ -32,6 +41,6 @@ npm install
 npm run build                    # src/ -> oyun.js ve sw.js
 pip install edge-tts && python3 tools/seslendir.py   # src/lines.js -> voices/
 ```
-Kaynaklar `src/` içindedir: `core` (çizim, kamera, dokunma), `physics`, `models`, `models2`, `audio`, `games`, `games2`, `games3` (tamir oyunları), `finals`, `finals2` (bölüm sonları), `main` (akış). `oyun.js` ve `sw.js` üretilir, elle düzenlenmez.
+Kaynaklar `src/` içindedir: `core` (çizim, kamera, dokunma), `physics`, `models`, `models2`, `models3`, `kediba`, `aren`, `audio`, `games`, `games2`, `games3`, `games4` (tamir oyunları), `finals`, `finals2`, `finals3` (bölüm sonları), `main` (akış). `oyun.js` ve `sw.js` üretilir, elle düzenlenmez.
 
 Kullanılanlar: three.js (MIT), cannon-es (MIT), Baloo 2 yazı tipi (OFL), Edge TTS "Emel" sesi.

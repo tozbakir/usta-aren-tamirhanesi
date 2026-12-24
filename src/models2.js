@@ -1,9 +1,9 @@
 // İkinci ve üçüncü adanın arkadaşları: ön taraf +x (saç kurutma makinesinin yüzü +z)
 import { THREE } from './core.js';
 import { VEH, V, mat, mesh, rbox, sph, cyl, cap, tor, tube, ext, prof, grp, glass, dark, chrome, steel, white, gold, red, rubber, lampY, eye, mouth, wheelsFor, face, lamps } from './models.js';
-const lathe = (pts, m, p, r, g, n = 36) => mesh(new THREE.LatheGeometry(new THREE.SplineCurve(pts.map(q => new THREE.Vector2(...q))).getPoints(28).map(q => { q.x = Math.max(0, q.x); return q; }), n), m, p, r, g);
+export const lathe = (pts, m, p, r, g, n = 36) => mesh(new THREE.LatheGeometry(new THREE.SplineCurve(pts.map(q => new THREE.Vector2(...q))).getPoints(28).map(q => { q.x = Math.max(0, q.x); return q; }), n), m, p, r, g);
 const AX = [0, 0, -Math.PI / 2]; // y eksenini +x yönüne yatır
-const cone = (r, h, m, p, r2, g, n = 18) => mesh(new THREE.ConeGeometry(r, h, n), m, p, r2, g);
+export const cone = (r, h, m, p, r2, g, n = 18) => mesh(new THREE.ConeGeometry(r, h, n), m, p, r2, g);
 
 Object.assign(VEH, {
   araba(g, P) {
@@ -106,13 +106,13 @@ Object.assign(VEH, {
 });
 
 // ---------- Sevimli hayvanlar: ön taraf +z ----------
-const HUE = { kedi: 0xff9f43, kuzu: 0xffe6cc, kopek: 0xc98a52, tavsan: 0xcfd3e6, aslan: 0xffbe55, ordek: 0xffd23f, ayi: 0xa9714a, panda: 0xfff6ea };
+const HUE = { kedi: 0xff9f43, kuzu: 0xd9b494, kopek: 0xc98a52, tavsan: 0xcfd3e6, aslan: 0xffbe55, ordek: 0xffd23f, ayi: 0xa9714a, panda: 0xfff6ea };
 export const PETS = Object.keys(HUE);
 export function pet(k) {
   const g = new THREE.Group(), o = mat(HUE[k], { roughness: .85 }), wd = mat(0x3a3340, { roughness: .8 }), limb = k === 'panda' ? wd : k === 'ordek' ? mat(0xff8b1f) : o; sph(.32, o, [0, .33, 0], [1, 1, .9], g); sph(.32, o, [0, .84, .04], [1.08, .95, .96], g); if (k !== 'ordek') sph(.17, white, [0, .3, .19], [1, 1.2, .6], g);
   for (const s of [-1, 1]) {
     sph(.095, limb, [s * .17, .07, .17], [1, .8, 1.3], g); if (k === 'panda') sph(.14, wd, [s * .14, .88, .27], [.9, 1.1, .4], g); const e = eye(.095, k === 'ordek' ? 0x2f8fe0 : 0x6a4a2a, o); e.position.set(s * .135, .9, .3); g.add(e);
-    if (k === 'kedi') cone(.11, .25, o, [s * .2, 1.14, .02], [0, 0, -s * .25], g, 14); else if (k === 'tavsan') { cap(.075, .34, o, [s * .13, 1.32, 0], [0, 0, -s * .14], g); cap(.04, .26, mat(0xffb3c8), [s * .13, 1.32, .055], [0, 0, -s * .14], g); } else if (k === 'kopek') sph(.13, mat(0x8a5a34), [s * .33, .84, .03], [.55, 1.5, .9], g); else if (k !== 'ordek') { sph(.105, k === 'panda' ? wd : o, [s * .25, 1.1, 0], [1, 1, .6], g); }
+    if (k === 'kedi') cone(.11, .25, o, [s * .2, 1.14, .02], [0, 0, -s * .25], g, 14); else if (k === 'tavsan') { cap(.075, .34, o, [s * .13, 1.32, 0], [0, 0, -s * .14], g); cap(.04, .26, mat(0xffb3c8), [s * .13, 1.32, .055], [0, 0, -s * .14], g); } else if (k === 'kopek') sph(.13, mat(0x8a5a34), [s * .33, .84, .03], [.55, 1.5, .9], g); else if (k === 'kuzu') sph(.12, mat(0x8a6a58), [s * .4, .92, .04], [1.5, .6, .5], g).rotation.z = -s * .45; else if (k !== 'ordek') { sph(.105, k === 'panda' ? wd : o, [s * .25, 1.1, 0], [1, 1, .6], g); }
     if (k === 'ordek') sph(.18, o, [s * .3, .38, -.02], [.35, .8, 1.1], g);
   }
   if (k === 'ordek') sph(.13, mat(0xff8b1f), [0, .78, .36], [1.2, .5, 1], g); else { sph(.12, white, [0, .75, .29], [1.15, .8, .7], g); sph(.045, k === 'kedi' || k === 'tavsan' ? mat(0xff6fae) : wd, [0, .8, .385], [1.2, .9, .8], g); }

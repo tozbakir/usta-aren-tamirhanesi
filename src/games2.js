@@ -23,6 +23,17 @@ export async function harf(c, word) {
 
 // ---- HAFIZA: eşini bul ----
 const PICS = [() => ext(shapeOf('yildiz', .36), .1, .04, M.gold), () => ext(shapeOf('kalp', .33), .1, .04, mat(COLORS.kirmizi, { roughness: .3 })), () => { const g = gear(.36, 9, mat(COLORS.mavi, { roughness: .35 })); return g; }, () => { const g = apple(); g.scale.setScalar(.95); g.children.forEach(o => { o.scale.z *= .45; }); return g; }, () => ext(shapeOf('ucgen', .36), .1, .04, mat(COLORS.mor, { roughness: .3 })), () => { const g = new THREE.Group(); sph(.24, mat(0xffc21a), [0, 0, 0], [1, 1, .4], g); for (let i = 0; i < 8; i++) { const t = i * .785; cap(.04, .1, mat(0xff8b1f), [Math.cos(t) * .38, Math.sin(t) * .38, 0], [0, 0, t - 1.571], g); } return g; }];
+const moon = () => { const s = new THREE.Shape(); s.absarc(0, 0, .4, .6, 5.683, false); s.absarc(.12, 0, .309, -.822, .822, true); return ext(s, .1, .04, mat(0xffd84a, { roughness: .4 })); };
+const SKY = { gunes: PICS[5], ay: moon, yildiz: PICS[0] };
+// ---- GÖKYÜZÜ: güneş, ay, yıldız gölgeleri ----
+export async function gok(c) {
+  const ks = shuffle(Object.keys(SKY)), B = await board(c, 6.2, 4.3), at = i => (i - 1) * 1.8, slots = [], items = [], dk = mat(0xa98058, { roughness: 1 }); tray(B, 5.8, 1.7, -1.05);
+  ks.forEach((k, i) => { const g = grp(B, [at(i), .95, .15]); g.add(SKY[k]()); g.traverse(o => { if (o.isMesh) { o.material = dk; o.castShadow = false; } }); g.scale.set(1.5, 1.5, .2); slots.push({ key: k, pos: V(at(i), .95, .25), r: .9 }); });
+  shuffle(ks).forEach((k, i) => { const g = grp(B, [at(i), -1.05, .5]); g.add(SKY[k]()); g.userData.key = k; items.push(g); pop(g, .5, 1.5); });
+  await wait(.6); instruct('gok'); await match({ parent: B, items, slots, say: k => 's_' + k }); c.veh.userData.setMood(1); await tell('gok_son'); await dropBoard(B);
+}
+
+const AD = ['s_yildiz', 's_kalp', null, null, 's_ucgen', 's_gunes'];
 export async function hafiza(c) {
   const n = c.hard ? 4 : 2, C = c.hard ? 4 : 2, R = 2, S = c.hard ? 1.5 : 1.9, B = await board(c, C * S + .6, R * S + .5), z = S * .86, col = mat(c.veh.userData.color, { roughness: .4 });
   const deck = shuffle([...Array(n).keys(), ...Array(n).keys()]).map((k, i) => { const g = grp(B, [(i % C - (C - 1) / 2) * S, ((R - 1) / 2 - Math.floor(i / C)) * S, .38]); rbox(z, z, .1, .14, M.white, [0, 0, -.03], null, g); rbox(z, z, .06, .14, col, [0, 0, .05], null, g); const q = label('?', { size: 140 }); q.position.z = .09; q.scale.setScalar(z * .9); g.add(q); const p = grp(g, [0, 0, -.13], [0, Math.PI, 0]), m = PICS[k](); p.add(m); p.scale.setScalar(z / 1.12); g.userData = { k, up: false, ok: false }; pop(g, .5); return g; });
@@ -30,22 +41,22 @@ export async function hafiza(c) {
   await wait(.55); const intro = tell('hafiza'); deck.forEach(g => flip(g, true)); sfx.whoosh(); await intro; await wait(c.hard ? 1.6 : 1); deck.forEach(g => flip(g, false)); sfx.whoosh(); await wait(.35);
   let first = null, busy = false, left = n; hint(() => { if (busy) return null; const g = first ? deck.find(q => q !== first && q.userData.k === first.userData.k) : deck.find(q => !q.userData.ok); return g && wp(g); });
   await new Promise(res => input({ down: async (x, y) => {
-    if (busy) return; const g = nearest(x, y, deck.filter(q => !q.userData.up), 105); if (!g) return; busy = true; sfx.turn(); await flip(g, true); if (!first) { first = g; busy = false; return; } const a = first; first = null;
-    if (a.userData.k === g.userData.k) { a.userData.ok = g.userData.ok = true; sfx.good(); for (const q of [a, g]) { sparkle(wp(q).add(V(0, 0, .3)), 10); K.anim(.4, k => q.scale.setScalar(1 + Math.sin(k * Math.PI) * .14)); } cue('n' + (n - --left)); if (!left) return res(); busy = false; }
-    else { await wait(.75); flip(a, false); await flip(g, false); busy = false; }
-  } })); stop(); c.veh.userData.setMood(1); await wait(.7); await tell('hafiza_son'); await dropBoard(B);
+    if (busy) return; const g = nearest(x, y, deck.filter(q => !q.userData.up), 105); if (!g) return; busy = true; sfx.turn(); await flip(g, true); if (AD[g.userData.k]) cue(AD[g.userData.k]); if (!first) { first = g; busy = false; return; } const a = first; first = null;
+    if (a.userData.k === g.userData.k) { a.userData.ok = g.userData.ok = true; sfx.good(); for (const q of [a, g]) { sparkle(wp(q).add(V(0, 0, .3)), 10); K.anim(.4, k => q.scale.setScalar(1 + Math.sin(k * Math.PI) * .14)); } left--; cue(...[AD[g.userData.k], 'n' + (n - left)].filter(Boolean)); if (!left) return res(); busy = false; }
+    else { K.idle.help = K.time.t + 6; await wait(c.hard ? .75 : 1.5); flip(a, false); await flip(g, false); busy = false; }
+  } })); stop(); c.veh.userData.setMood(1); await wait(1.6); await tell('hafiza_son'); await dropBoard(B);
 }
 
 // ---- KAÇ TANE: say, doğru rakamı seç ----
 export async function kac(c) {
   const B = await board(c, 6.8, 4.2), mk = [() => { const g = apple(); g.scale.setScalar(.9); return g; }, () => ext(shapeOf('yildiz', .32), .12, .04, M.gold), () => gear(.36, 9, mat(COLORS.mavi, { roughness: .35 }))];
-  const R = c.hard ? [[7, 0], [3, 2], [4, 3], [5, 4]] : [[1, 0], [2, 0], [3, 0]]; let seen = 0;
+  const R = c.hard ? [[7, 0], [3, 2], [4, 3], [5, 4]] : shuffle([[1, 0], [2, 0], [3, 0]]); let seen = 0;
   for (const [ri, [a, b]] of R.entries()) {
     const n = a + b, G = grp(B), T = [], put = (m, cx, w) => { const cols = Math.min(m, w); for (let i = 0; i < m; i++) { const rows = Math.ceil(m / cols), r = Math.floor(i / cols), inRow = r === rows - 1 ? m - r * cols : cols, g = mk[ri % 3](), h = grp(G, [cx + (i % cols - (inRow - 1) / 2) * .92, .95 + ((rows - 1) / 2 - r) * .9, .4]); h.add(g); T.push(h); const s = g.scale.x; pop(g, .45, s); } };
     if (b) { put(a, -1.75, 3); put(b, 1.75, 3); const p = label('+', { color: '#e8283a', size: 170 }); p.position.set(0, .95, .3); G.add(p); } else put(n, 0, 5); tray(G, 5, 1.35, -1.2);
-    const opts = new Set([n]); while (opts.size < 3) { const q = c.hard ? n + [-2, -1, 1, 2][rnd(4)] : 1 + rnd(3); if (q > 0 && q < 11) opts.add(q); } const tl = shuffle([...opts]).map((q, i) => { const g = tile(String(q), TC[(i + ri) % 6], 1.08); g.position.set((i - 1) * 1.6, -1.2, .4); g.userData.n = q; G.add(g); pop(g); return g; });
+    const opts = new Set([n]); while (opts.size < 3) { const q = c.hard ? n + [-2, -1, 1, 2][rnd(4)] : 1 + rnd(3); if (q > 0 && q < 11) opts.add(q); } const tl = shuffle([...opts]).map((q, i) => { const g = tile(String(q), TC[(i + ri) % 6], 1.08); g.position.set((i - 1) * 1.6, -1.2, .4); g.userData.n = q; if (!c.hard) { const l = g.children[1]; l.position.y = .13; l.scale.multiplyScalar(.78); for (let j = 0; j < q; j++) sph(.08, M.white, [(j - (q - 1) / 2) * .25, -.36, .15], [1, 1, .5], g); } G.add(g); pop(g); return g; });
     await wait(.6); instruct(b && !seen ? (seen = 1, 'kac_topla') : ri ? 'kac2' : 'kac'); hint(() => wp(tl.find(q => q.userData.n === n)));
-    let cn = []; const pick = await new Promise(res => input({ down(x, y) { const g = nearest(x, y, tl, 105); if (!g) { const o = nearest(x, y, T, 90); if (o) { if (cn.length === n) cn = []; if (!cn.includes(o)) { cn.push(o); cue('n' + cn.length); } hop(o, .2, .3); sfx.tap(); } return; } if (g.userData.n === n) res(g); else { wiggle(g, .25); nope('kac_yanlis'); } } })); stop(); sfx.good(); hop(pick, .25); sparkle(wp(pick).add(V(0, 0, .3)), 14);
+    let cn = []; const pick = await new Promise(res => input({ down(x, y) { const g = nearest(x, y, tl, 105); if (!g) { const o = nearest(x, y, T, 90); if (o) { if (cn.length === n) cn = []; if (!cn.includes(o)) { cn.push(o); cue('n' + cn.length); } hop(o, .2, .3); sfx.tap(); } return; } if (g.userData.n === n) res(g); else { wiggle(g, .25); if (c.hard) nope('kac_yanlis'); else { nope('kac_yanlis', ...T.map((_, i) => 'n' + (i + 1))); T.forEach((o, i) => wait(2 + i * .8).then(() => { if (o.parent) hop(o, .2, .3); })); } } } })); stop(); sfx.good(); hop(pick, .25); sparkle(wp(pick).add(V(0, 0, .3)), 14);
     for (let i = 0; i < n; i++) { hop(T[i], .22, .3); sfx.star(i); await tell('n' + (i + 1)); await wait(.06); } await wait(.35); if (ri < R.length - 1) { await anim(.25, k => G.scale.setScalar(1 - k * .999)); G.visible = false; }
   } c.veh.userData.setMood(1); await praise(); await dropBoard(B);
 }
@@ -75,8 +86,8 @@ export async function sirala(c) {
 export async function melodi(c) {
   const B = await board(c, 5.6, 4.6), ks = ['kirmizi', 'sari', 'yesil', 'mavi'], P = ks.map((k, i) => { const g = grp(B, [(i % 2 ? 1 : -1) * 1.15, i < 2 ? 1 : -1, .2]); const m = new THREE.MeshStandardMaterial({ color: COLORS[k], emissive: COLORS[k], emissiveIntensity: .12, roughness: .3 }); cyl(.98, 1.02, .14, M.white, [0, 0, 0], [1.571, 0, 0], g, 44); const t = cyl(.8, .86, .3, m, [0, 0, .16], [1.571, 0, 0], g, 44); g.userData = { m, t }; pop(g); return g; });
   const lens = c.hard ? [3, 4, 5] : [1, 2, 2]; let seq = [], i = 0, ok = false; const flash = async (q, d = .38) => { const u = P[q].userData; sfx.star(q * 2); await anim(d, k => { const s = Math.sin(k * Math.PI); u.m.emissiveIntensity = .12 + s * 1.3; u.t.position.z = .16 - s * .1; P[q].scale.setScalar(1 + s * .07); }, ease.lin); };
-  const play = async () => { ok = false; await wait(.35); for (const q of seq) { await flash(q); await wait(.12); } i = 0; ok = true; K.idle.t = 0; }; await wait(.5); await tell('melodi'); hint(() => ok ? wp(P[seq[i]]).add(V(0, 0, .3)) : null);
-  let done, pt = -9; const press = async (x, y) => { if (!ok) return; const g = nearest(x, y, P, 140); if (!g) return; const q = P.indexOf(g); if (i && q === seq[i - 1] && K.time.t - pt < .6) return; if (q !== seq[i]) { ok = false; flash(q, .25); wiggle(g, .1); nope('melodi_yanlis'); await wait(1.5); return play(); } i++; pt = K.time.t; const end = i >= seq.length; if (end) ok = false; flash(q, .26); if (end) done(); };
-  for (const [li, n] of lens.entries()) { if (li && lens[li - 1] === n) seq = []; while (seq.length < n) { const q = rnd(4); if (q !== seq[seq.length - 1]) seq.push(q); } const p = new Promise(r => done = r); input({ down: press }); await play(); await p; await wait(.45); sfx.good(); emit('ball', wp(B).add(V(0, 0, .6)), 14); await wait(.4); }
+  const play = async () => { ok = false; await wait(.35); for (const q of seq) { if (!c.hard) cue('c_' + ks[q]); await flash(q, c.hard ? .38 : .8); await wait(c.hard ? .12 : .4); } i = 0; ok = true; K.idle.t = 0; }; await wait(.5); await tell('melodi'); hint(() => ok ? wp(P[seq[i]]).add(V(0, 0, .3)) : null);
+  let done, pt = -9; const press = async (x, y) => { if (!ok) return; const g = nearest(x, y, P, 140); if (!g) return; const q = P.indexOf(g); if (i && q === seq[i - 1] && K.time.t - pt < .6) return; if (q !== seq[i]) { ok = false; flash(q, .25); wiggle(g, .1); nope('melodi_yanlis'); await wait(1.5); return play(); } i++; if (!c.hard) cue('c_' + ks[q]); pt = K.time.t; const end = i >= seq.length; if (end) ok = false; flash(q, .26); if (end) done(); };
+  for (const [li, n] of lens.entries()) { if (li && lens[li - 1] === n) seq = []; while (seq.length < n) { const q = rnd(4); if (q !== seq[seq.length - 1]) seq.push(q); } const p = new Promise(r => done = r); input({ down: press }); await play(); await p; await wait(c.hard ? .45 : .9); sfx.good(); emit('ball', wp(B).add(V(0, 0, .6)), 14); await wait(.4); }
   stop(); c.veh.userData.setMood(1); for (const q of [0, 1, 2, 3, 2, 3]) await flash(q, .16); await tell('melodi_son'); await dropBoard(B);
 }
