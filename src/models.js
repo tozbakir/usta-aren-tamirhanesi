@@ -57,8 +57,8 @@ export const grp = (g, p = [0, 0, 0], r) => { const o = new THREE.Group(); o.pos
 // Durağan modeli malzeme başına tek parçaya indir (tablette çizim sayısını azaltır)
 export function bake(g) {
   g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert(), by = new Map(), out = new THREE.Group();
-  g.traverse(o => {
-    if (!o.isMesh || !o.visible) return; let q = o.geometry.clone(); if (q.index) q = q.toNonIndexed();
+  g.traverseVisible(o => {
+    if (!o.isMesh) return; let q = o.geometry.clone(); if (q.index) q = q.toNonIndexed();
     for (const k of Object.keys(q.attributes)) if (!['position', 'normal', 'uv'].includes(k)) q.deleteAttribute(k);
     q.applyMatrix4(inv.clone().multiply(o.matrixWorld)); (by.get(o.material) || by.set(o.material, []).get(o.material)).push(q);
   });
@@ -92,7 +92,7 @@ export function eye(r, iris = 0x2f8fe0, lid = 0xffffff) {
 }
 export function mouth(w = .5) {
   const g = new THREE.Group(), inner = mat(0x6b1626, { roughness: .6 }), lip = mat(0x3c1a24, { roughness: .5 });
-  const smile = tor(w * .5, w * .055, lip, [0, w * .22, 0], [0, 0, Math.PI + .45], g, Math.PI - .9);
+  const smile = grp(g, [0, w * .22, 0]); tor(w * .5, w * .055, lip, [0, 0, 0], [0, 0, Math.PI + .45], smile, Math.PI - .9);
   const s = new THREE.Shape(); s.moveTo(-w * .46, 0); s.quadraticCurveTo(0, w * .1, w * .46, 0); s.bezierCurveTo(w * .42, -w * .62, -w * .42, -w * .62, -w * .46, 0);
   const open = grp(g, [0, w * .05, 0]); ext(s, .01, .012, inner, [0, 0, 0], null, open);
   const te = mesh(new THREE.CapsuleGeometry(w * .065, w * .52, 6, 12), white, [0, -w * .05, .02], [0, 0, Math.PI / 2], open); te.scale.z = .3;
@@ -140,17 +140,17 @@ function wheel(r, w, rimC = 0xfff3dc, knob = false) {
     flat(k) { tire.scale.set(1 + k * .06, 1 - k * .2, 1 + k * .12); g.position.y = g.userData.y - k * r * .2; } };
   return g;
 }
-function wheelsFor(g, list, r, w, rimC, knob) {
+export function wheelsFor(g, list, r, w, rimC, knob) {
   const L = []; const m = bakeWheel(wheel(r, w, rimC, knob));
   for (const [x, z] of list) { const q = m.clone(true); const c = q.children; q.position.set(x, r, z); if (z < 0) q.rotation.y = Math.PI; q.userData = { tire: c[0], rim: c[1], r, w, y: r }; q.userData.flat = k => { c[0].scale.set(1 + k * .07, 1 - k * .24, 1 + k * .2); q.position.y = q.userData.wy = r - k * r * .23; }; q.userData.wy = r; g.add(q); L.push(q); }
   g.userData.wheels = L;
 }
 function bakeWheel(w) { const out = new THREE.Group(), t = w.userData.tire; w.remove(t); const T = bake(t), R = bake(w); out.add(T, R); return out; }
-function face(g, x, y, r, gap, P, iris, my, mw, mx = x + .1) {
+export function face(g, x, y, r, gap, P, iris, my, mw, mx = x + .1) {
   const f = grp(g, [x, y, 0], [0, Math.PI / 2, 0]), eyes = [-1, 1].map(s => { const e = eye(r, iris, P); e.position.set(s * gap, 0, 0); f.add(e); return e; });
   const mo = mouth(mw); mo.position.set(mx, my, 0); mo.rotation.y = Math.PI / 2; g.add(mo); return [eyes, mo];
 }
-const lamps = (g, x, y, z, r = .15) => { for (const s of [-1, 1]) { cyl(r * 1.25, r * 1.25, .12, chrome, [x, y, s * z], [0, 0, 1.571], g); sph(r, lampY, [x + .05, y, s * z], [.5, 1, 1], g); } };
+export const lamps = (g, x, y, z, r = .15) => { for (const s of [-1, 1]) { cyl(r * 1.25, r * 1.25, .12, chrome, [x, y, s * z], [0, 0, 1.571], g); sph(r, lampY, [x + .05, y, s * z], [.5, 1, 1], g); } };
 
 export const VEH = {
   kamyon(g, P) {
@@ -219,10 +219,13 @@ export function makeVehicle(id, custom = {}) {
   const r = VEH[id](holder, P), f = g.userData; Object.assign(f, holder.userData);
   const col = custom.color ?? r.color; P.color.set(col); P.userData.u.uNew.value.set(col);
   Object.assign(f, { id, paint: P, holder, color: col, defColor: r.color, roof: r.roof });
-  holder.traverse(o => { if (o.isMesh && o.material === P) { (f.panels ||= []).push(o); } });
+  holder.traverse(o => { if (o.isMesh && o.material === P && !o.userData.oynar) { (f.panels ||= []).push(o); } });
   alive(g, ...r.eyes); const base = f.tick; let px = null, acc = null, accId = null;
   f.accSet = a => { if (acc) discard(acc); acc = a ? ACC[a]() : null; accId = a; if (acc) { acc.position.set(...r.roof); holder.add(acc); } };
   f.rimSet = i => { const c = RIMS[i % RIMS.length]; for (const w of f.wheels) w.userData.rim.traverse(o => { if (o.isMesh && (o.userData.rimM || o.material.color?.getHex() === RIMS[0] || o.material.color?.getHex() === RIMS[1]) && o.material.metalness === 0) { o.userData.rimM = 1; o.material = mat(c, { roughness: .35 }); } }); };
+  let sticks = []; f.stickClear = () => { sticks.forEach(discard); sticks = []; };
+  f.stick = ([x, y, z, a, b, c, k]) => { const s = grp(holder, [x + a * .02, y + b * .02, z + c * .02]); s.quaternion.setFromUnitVectors(V(0, 0, 1), V(a, b, c).normalize()); stickerOf(k, s); sticks.push(s); return s; };
+  for (const q of custom.cik || []) f.stick(q);
   if (custom.acc) f.accSet(custom.acc); if (custom.rim) f.rimSet(custom.rim);
   f.speed = 0; f.bounce = 1;
   // Süspansiyon: yay ve amortisör, gövde esner, tekerlek yerde kalır
@@ -233,8 +236,14 @@ export function makeVehicle(id, custom = {}) {
     holder.scale.y = 1 + Math.sin(t * (f.speed ? 16 : 2.2)) * (f.speed ? .007 : .006) * f.bounce;
     for (let n = 0; n < 3; n++) { const h = dt / 3; sv += (-190 * sy - 9 * sv) * h; sy += sv * h; pv += (-130 * pa - 8 * pv) * h; pa += pv * h; } sy = Math.max(-.24, Math.min(.2, sy)); pa = Math.max(-.12, Math.min(.12, pa));
     if (f.wheels.length) { holder.position.y = sy; for (const w of f.wheels) w.position.y = w.userData.wy - sy - w.position.x * Math.sin(pa); } else holder.scale.y *= 1 + sy * .5; holder.rotation.z = pa;
-    acc?.userData.tick?.(dt, t); if (f.siren) { const s = f.sirenOn ? (Math.sin(t * 14) > 0) : null; f.siren.forEach((m, i) => m.emissiveIntensity = s === null ? .4 : (s === !!i ? 2.5 : .2)); }
+    f.extra?.(dt, t); acc?.userData.tick?.(dt, t); if (f.siren) { const s = f.sirenOn ? (Math.sin(t * 14) > 0) : null; f.siren.forEach((m, i) => m.emissiveIntensity = s === null ? .4 : (s === !!i ? 2.5 : .2)); }
   }; return g;
+}
+function stickerOf(k, g) {
+  if (k === 0) g.add(star3(.24)); else if (k === 1) { for (let i = 0; i < 5; i++) { const t = i * 1.257; sph(.1, mat(0xff8fc0), [Math.cos(t) * .13, Math.sin(t) * .13, 0], [1, 1, .4], g); } sph(.08, gold, [0, 0, .03], [1, 1, .5], g); }
+  else if (k === 2) { sph(.21, mat(0xffe257, { roughness: .4 }), [0, 0, 0], [1, 1, .25], g); for (const s of [-1, 1]) sph(.03, black, [s * .07, .05, .05], null, g); tor(.09, .017, black, [0, -.01, .05], [0, 0, 3.5], g, 2.4); }
+  else if (k === 3) { const s = new THREE.Shape(), r = .19; s.moveTo(0, -r); s.bezierCurveTo(-r * 1.9, r * .3, -r * .8, r * 1.5, 0, r * .55); s.bezierCurveTo(r * .8, r * 1.5, r * 1.9, r * .3, 0, -r); ext(s, .03, .02, red, [0, 0, 0], null, g); }
+  else for (const [i, c] of [0xe8283a, 0xffc21a, 0x35b84b, 0x1f7ff0].entries()) tor(.26 - i * .05, .028, mat(c), [0, -.1, 0], null, g, 3.1416);
 }
 export const ACC = {
   sapka() { const g = new THREE.Group(); cyl(.5, .5, .07, mat(0x2c2440), [0, .04, 0], null, g); cyl(.36, .32, .5, mat(0x2c2440), [0, .3, 0], null, g); cyl(.34, .335, .12, red, [0, .14, 0], null, g); return g; },

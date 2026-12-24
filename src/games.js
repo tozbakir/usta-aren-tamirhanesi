@@ -11,10 +11,11 @@ export const praise = () => tell('aferin' + (1 + rnd(4)));
 export const wp = o => o.getWorldPosition(new THREE.Vector3());
 const root = () => K.scope.root, every = f => K.scope.onUpdate(f), input = i => { K.scope.input = i; }, hint = f => { K.scope.hint = f; };
 export const stop = () => { input(null); hint(null); };
-let nopeAt = 0; const nope = (...ids) => { sfx.nope(); if (K.time.t - nopeAt > 3) { nopeAt = K.time.t; cue(...(ids.length ? ids : ['olmadi' + (1 + rnd(2))])); } };
+let nopeAt = 0; export const nope = (...ids) => { K.idle.help = K.time.t + 6; sfx.nope(); if (K.time.t - nopeAt > 3) { nopeAt = K.time.t; cue(...(ids.length ? ids : ['olmadi' + (1 + rnd(2))])); } };
 const turn = (v, a) => K.rot(v, 'y', a, .8);
-const isApp = v => v.userData.id === 'camasir' || v.userData.id === 'bulasik';
-export const POSE = v => isApp(v) ? -1.2 : -.62;
+const STAND = new Set(['camasir', 'bulasik', 'robot', 'roket', 'fon']); // yolda gitmeyen, ayakta duran arkadaşlar
+export const isApp = v => STAND.has(v.userData.id);
+export const POSE = v => v.userData.id === 'fon' ? -.22 : isApp(v) ? -1.2 : -.62;
 export const viewAll = (v, d) => isApp(v) ? shot([0, 1.75, 0], [.05, .1, 1], 5.4, 4.1, d) : shot([0, 1.72, 0], [.05, .16, 1], 6.3, 4.2, d);
 
 // ---- YIKA ----
@@ -107,7 +108,7 @@ export async function match(o) {
 }
 
 // ---- ŞEKİLLER ----
-function shapeOf(k, r) { const s = new THREE.Shape(); if (k === 'daire') s.absarc(0, 0, r, 0, Math.PI * 2); else if (k === 'yildiz') { for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 + Math.PI / 2, q = i % 2 ? r * .55 : r * 1.15; s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q); } s.closePath(); } else if (k === 'kalp') { s.moveTo(0, -r); s.bezierCurveTo(-r * 1.9, r * .3, -r * .8, r * 1.5, 0, r * .55); s.bezierCurveTo(r * .8, r * 1.5, r * 1.9, r * .3, 0, -r); } else { const [n, a0, q] = { kare: [4, Math.PI / 4, 1.2], ucgen: [3, Math.PI / 2, 1.2], altigen: [6, 0, 1.05] }[k], pts = []; for (let i = 0; i < n; i++) pts.push([Math.cos(a0 + i * 6.2832 / n) * r * q, Math.sin(a0 + i * 6.2832 / n) * r * q - (k === 'ucgen' ? r * .15 : 0)]); return M.prof(pts, r * .16); } return s; }
+export function shapeOf(k, r) { const s = new THREE.Shape(); if (k === 'daire') s.absarc(0, 0, r, 0, Math.PI * 2); else if (k === 'yildiz') { for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 + Math.PI / 2, q = i % 2 ? r * .55 : r * 1.15; s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q); } s.closePath(); } else if (k === 'kalp') { s.moveTo(0, -r); s.bezierCurveTo(-r * 1.9, r * .3, -r * .8, r * 1.5, 0, r * .55); s.bezierCurveTo(r * .8, r * 1.5, r * 1.9, r * .3, 0, -r); } else { const [n, a0, q] = { kare: [4, Math.PI / 4, 1.2], ucgen: [3, Math.PI / 2, 1.2], altigen: [6, 0, 1.05] }[k], pts = []; for (let i = 0; i < n; i++) pts.push([Math.cos(a0 + i * 6.2832 / n) * r * q, Math.sin(a0 + i * 6.2832 / n) * r * q - (k === 'ucgen' ? r * .15 : 0)]); return M.prof(pts, r * .16); } return s; }
 export async function sekil(c) {
   const ks = shuffle(['daire', 'kare', 'ucgen', 'yildiz', 'kalp', 'altigen']).slice(0, c.hard ? 6 : 4), cs = [0xe8283a, 0x1f7ff0, 0xffc21a, 0x35b84b, 0xff6fae, 0x8a4be0], n = ks.length, W = n === 6 ? 7.6 : 6, st = W / n, r = n === 6 ? .42 : .52, B = await board(c, W, 4), items = [], slots = [], at = i => (i - (n - 1) / 2) * st;
   ks.forEach((k, i) => { ext(shapeOf(k, r * 1.1), .02, .03, mat(0x8a6a52, { roughness: .9 }), [at(i), .85, .12], null, B); slots.push({ key: k, pos: V(at(i), .85, .12) }); }); rbox(W - .4, 1.5, .1, .2, mat(0xe9cfa4), [0, -1.05, .1], null, B);
@@ -116,7 +117,7 @@ export async function sekil(c) {
 }
 
 // ---- DİŞLİLER ----
-function gear(r, n, m) { const s = new THREE.Shape(), a = 6.2832 / n; for (let i = 0; i < n; i++) for (const [q, t] of [[r * .97 - .1, -.5], [r * .97 - .1, -.27], [r + .06, -.15], [r + .06, .15], [r * .97 - .1, .27]]) { const x = Math.cos((i + t) * a) * q, y = Math.sin((i + t) * a) * q; i || t > -.5 ? s.lineTo(x, y) : s.moveTo(x, y); } s.closePath(); const h = new THREE.Path(); h.absarc(0, 0, .13, 0, 6.3, true); s.holes.push(h); const g = new THREE.Group(); ext(s, .16, .035, m, [0, 0, 0], null, g); tor(r * .5, .04, M.white, [0, 0, .12], null, g); return g; }
+export function gear(r, n, m) { const s = new THREE.Shape(), a = 6.2832 / n; for (let i = 0; i < n; i++) for (const [q, t] of [[r * .97 - .1, -.5], [r * .97 - .1, -.27], [r + .06, -.15], [r + .06, .15], [r * .97 - .1, .27]]) { const x = Math.cos((i + t) * a) * q, y = Math.sin((i + t) * a) * q; i || t > -.5 ? s.lineTo(x, y) : s.moveTo(x, y); } s.closePath(); const h = new THREE.Path(); h.absarc(0, 0, .13, 0, 6.3, true); s.holes.push(h); const g = new THREE.Group(); ext(s, .16, .035, m, [0, 0, 0], null, g); tor(r * .5, .04, M.white, [0, 0, .12], null, g); return g; }
 export async function disli(c) {
   const B = await board(c, 6.4, 4.4), spec = [['buyuk', 1.02, 17, COLORS.turuncu], ['orta', .72, 12, COLORS.mavi], ['kucuk', .42, 7, COLORS.pembe]], slots = [], items = [], xs = [-1.45, .28, 1.38], ys = [.75, .85, .5]; let X = 0;
   // Dişler birbirine değecek uzaklıkta yerleştir

@@ -128,7 +128,7 @@ const pt = e => [e.clientX, e.clientY];
 canvas.addEventListener('pointerdown', e => {
   e.preventDefault(); idle.t = 0;
   // Dinlenen parmak ya da avuç oyunu kilitlemesin: kımıldamayan parmağın yerini yenisi alır, süren sürükleme korunur
-  if (pid !== null) { if (trav > 12) return; const p = pointer; pid = null; pointer = null; const i = scope?.input; if (p && i && drag === scope) i.cancel ? i.cancel() : i.up?.(p.x, p.y); }
+  if (pid !== null) { if (trav > 12 || scope?.input?.keep?.()) return; const p = pointer; pid = null; pointer = null; const i = scope?.input; if (p && i && drag === scope) i.cancel ? i.cancel() : i.up?.(p.x, p.y); }
   pid = e.pointerId; trav = 0; px = e.clientX; py = e.clientY;
   try { canvas.setPointerCapture(pid); } catch (_) {}
   pointer = { x: e.clientX, y: e.clientY }; drag = scope; scope?.input?.down?.(...pt(e));

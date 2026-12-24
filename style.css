@@ -50,6 +50,7 @@ img{pointer-events:none;-webkit-user-drag:none}
 .rozet b{color:var(--kahve);transform:translateY(.06em)}.rozet svg{width:68%;height:68%}.rozet.kilit{background:#94a3ad}.rozet.tamam{background:var(--yesil);color:#ffe16b}
 .garajim{left:auto;right:calc(var(--sr) + var(--u)*1.8);bottom:calc(var(--sb) + var(--u)*2);width:calc(var(--u)*13);height:calc(var(--u)*13);background:var(--sari);box-shadow:0 .4em 0 #d48b00,0 .8em 1.2em rgba(60,25,0,.3)}
 .ok{top:46%;color:#e2602a}.sol{left:calc(var(--sl) + var(--u)*1.6)}.sol svg{transform:scaleX(-1)}.sagok{right:calc(var(--sr) + var(--u)*12)}
+[data-ekran=harita] .sagok{right:calc(var(--sr) + var(--u)*1.6)}.cagir{background:var(--sari);animation:nabiz 1.2s ease-in-out infinite}.adalar{left:50%;bottom:calc(var(--sb) + var(--u)*2.4);transform:translateX(-50%);display:flex;gap:calc(var(--u)*1.2)}.adalar i{width:calc(var(--u)*1.8);height:calc(var(--u)*1.8);border-radius:50%;background:rgba(255,246,228,.6)}.adalar i.simdi{background:var(--sari);box-shadow:0 0 0 calc(var(--u)*.35) #fff}
 .yan{right:calc(var(--sr) + var(--u)*1.6);top:50%;transform:translateY(-50%);display:grid;gap:calc(var(--u)*1.7);color:#e2602a}.camur{color:#7a4a2a}
 #perde{position:fixed;inset:0;background:#ffb42e;pointer-events:none;clip-path:circle(0 at 50% 50%);transition:clip-path .4s ease-in-out}#perde.acik{clip-path:circle(75% at 50% 50%)}
 #panel{position:fixed;inset:0;display:none;place-items:center;background:rgba(45,20,5,.6)}#panel.acik{display:grid}
@@ -61,3 +62,4 @@ img{pointer-events:none;-webkit-user-drag:none}
 .kutu button{touch-action:pan-y}
 .raf.acik~.olcer{bottom:calc(var(--sb) + max(60px,var(--u)*7.4) + var(--u)*5)}
 @media (orientation:portrait){.raf.acik~.olcer{bottom:calc(var(--sb) + max(60px,var(--u)*7.4)*2 + var(--u)*6)}.ok{top:auto;bottom:calc(var(--sb) + var(--u)*20.5)}.sagok{right:calc(var(--sr) + var(--u)*1.6)}.balon{top:calc(var(--st) + var(--u)*12);left:50%;max-width:92vw}.yan{gap:calc(var(--u)*1.4)}.raf{max-width:98vw;flex-wrap:wrap;justify-content:center}}
+@media (orientation:landscape){[data-ekran=harita] .ok{top:auto;bottom:calc(var(--sb) + var(--u)*2)}[data-ekran=harita] .sagok{bottom:calc(var(--sb) + var(--u)*17)}}

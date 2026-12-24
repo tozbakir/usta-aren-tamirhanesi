@@ -18,7 +18,7 @@ export function init() {
   root = $('#arayuz');
   bubble = el('balon'); bubble.innerHTML = '<img alt=""><span></span>'; press(bubble, () => { if (!talk.on && lastIds.length) say(...lastIds); });
   pips = el('adimlar'); toolbar = el('raf'); meter = el('olcer', '<i></i>'); hand = el('parmak', '<svg viewBox="0 0 64 80"><path d="M22 40V13c0-8 12-8 12 0v19c1-4 10-4 11 1 3-3 9-1 9 4 5-2 8 1 8 6v11c0 13-7 21-20 21-9 0-14-4-18-11L12 49c-4-7 4-13 10-9z" fill="#fff" stroke="#5a3319" stroke-width="4" stroke-linejoin="round"/></svg>');
-  talk.onChange = (on, id) => { if (on && id && LINES[id] && !/^(n\d|c_|s_|b_|d_)/.test(id)) { bubble.querySelector('span').textContent = LINES[id]; bubble.classList.add('acik'); } bubble.classList.toggle('konusuyor', on); };
+  talk.onChange = (on, id) => { if (on && id && LINES[id] && !/^(n\d|c_|s_|b_|d_|h_|y_|g_|a_|z_|e_|v_)/.test(id)) { bubble.querySelector('span').textContent = LINES[id]; bubble.classList.add('acik'); } bubble.classList.toggle('konusuyor', on); };
   frameHooks.push(tickHint);
 }
 export function shotRobot() { const g = makeRobot(); g.userData.tick(.01, 0); const u = snap(g, [.35, .12, 1], 1.45, 1.13); bubble.querySelector('img').src = u; return u; }
@@ -40,7 +40,7 @@ export function shelf(items, cb, sel) { toolbar.innerHTML = ''; toolbar.classLis
 export const hideShelf = () => { toolbar.innerHTML = ''; toolbar.className = 'raf'; };
 let ht = 0;
 function tickHint(dt) {
-  const h = idle.t > 5 && scope?.hint && !talk.on ? scope.hint() : null; if (!h) { hand.classList.remove('acik'); ht = 0; return; }
+  const h = idle.t > (time.t < (idle.help || 0) ? .8 : 5) && scope?.hint && !talk.on ? scope.hint() : null; if (!h) { hand.classList.remove('acik'); ht = 0; return; }
   ht += dt; const a = toScreen(h.from || h), b = h.to ? toScreen(h.to) : null; let x = a.x, y = a.y, s = 1; const c = ht % 2;
   if (b) { const k = Math.min(1, Math.max(0, (c - .4) / 1.1)), e = k * k * (3 - 2 * k); x += (b.x - a.x) * e; y += (b.y - a.y) * e; s = c > .2 && c < 1.7 ? .85 : 1; } else s = 1 - .2 * Math.max(0, Math.sin(ht * 6));
   hand.classList.add('acik'); hand.style.transform = `translate(${x - 22}px,${y - 4}px) scale(${s})`;
