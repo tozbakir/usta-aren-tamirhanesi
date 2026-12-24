@@ -36,10 +36,12 @@ class Scope {
   constructor() { this.root = new THREE.Group(); scene.add(this.root); this.updates = new Set(); this.tweens = new Set(); this.input = null; this.dead = false; this.hint = null; }
   onUpdate(f) { this.updates.add(f); return () => this.updates.delete(f); }
 }
+const free = o => o.traverse(q => { q.geometry?.dispose(); if (q.material?.map && q.material.toneMapped === false) q.material.map.dispose(); });
+export const discard = o => { o.removeFromParent(); free(o); };
 export function newScope() {
   if (scope) {
     scope.dead = true; scene.remove(scope.root);
-    scope.root.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material?.map && o.material.toneMapped === false) o.material.map.dispose(); });
+    free(scope.root);
   }
   scope = new Scope(); drag = null; pointer = null; clearParticles();
   return scope;
@@ -66,7 +68,7 @@ export function rot(obj, axis, target, dur, e) { const a = obj.rotation[axis]; r
 export function pop(obj, dur = .55, s = 1) { obj.visible = true; obj.scale.setScalar(.001); return anim(dur, k => obj.scale.setScalar(Math.max(.001, k * s)), ease.elastic); }
 export function shrink(obj, dur = .25) { const a = obj.scale.x; return anim(dur, k => obj.scale.setScalar(Math.max(.001, a * (1 - k))), ease.in).then(() => { obj.visible = false; }); }
 export function wiggle(obj, amt = .18) { const a = obj.userData.baseRz ?? (obj.userData.baseRz = obj.rotation.z); return anim(.5, k => obj.rotation.z = a + Math.sin(k * 18) * amt * (1 - k), ease.lin); }
-export function hop(obj, h = .4, dur = .5) { const y = obj.userData.baseY ?? (obj.userData.baseY = obj.position.y); return anim(dur, k => obj.position.y = y + Math.sin(k * Math.PI) * h, ease.lin); }
+export function hop(obj, h = .4, dur = .5) { const u = obj.userData, y = u.baseY ?? (u.baseY = obj.position.y), id = u.hopId = {}; return anim(dur, k => obj.position.y = y + Math.sin(k * Math.PI) * h, ease.lin).then(() => { if (u.hopId === id) delete u.baseY; }); }
 export function arc(obj, target, dur = .6, h = 1.2) {
   const a = obj.position.clone(), b = target.clone ? target.clone() : new THREE.Vector3(...target);
   return anim(dur, k => { obj.position.lerpVectors(a, b, k); obj.position.y += Math.sin(k * Math.PI) * h; });
@@ -104,7 +106,7 @@ addEventListener('resize', resize); addEventListener('orientationchange', () => 
 
 // ---------- Dokunma: tek parmak, diğer parmaklar yok sayılır ----------
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
-export let pointer = null; let drag = null, pid = null;
+export let pointer = null; let drag = null, pid = null, trav = 0, px = 0, py = 0;
 export const idle = { t: 0 };
 export function aim(x, y) { ndc.set(x / W * 2 - 1, 1 - y / H * 2); ray.setFromCamera(ndc, camera); return ray; }
 export function hit(x, y, objs) {
@@ -125,11 +127,13 @@ export function nearest(x, y, objs, maxPx = 90) {
 const pt = e => [e.clientX, e.clientY];
 canvas.addEventListener('pointerdown', e => {
   e.preventDefault(); idle.t = 0;
-  if (pid !== null) return; pid = e.pointerId;
+  // Dinlenen parmak ya da avuç oyunu kilitlemesin: kımıldamayan parmağın yerini yenisi alır, süren sürükleme korunur
+  if (pid !== null) { if (trav > 12) return; const p = pointer; pid = null; pointer = null; const i = scope?.input; if (p && i && drag === scope) i.cancel ? i.cancel() : i.up?.(p.x, p.y); }
+  pid = e.pointerId; trav = 0; px = e.clientX; py = e.clientY;
   try { canvas.setPointerCapture(pid); } catch (_) {}
   pointer = { x: e.clientX, y: e.clientY }; drag = scope; scope?.input?.down?.(...pt(e));
 });
-canvas.addEventListener('pointermove', e => { if (e.pointerId !== pid || !pointer) return; idle.t = 0; pointer.x = e.clientX; pointer.y = e.clientY; if (drag === scope) scope?.input?.move?.(...pt(e)); });
+canvas.addEventListener('pointermove', e => { if (e.pointerId !== pid || !pointer) return; idle.t = 0; trav = Math.max(trav, Math.hypot(e.clientX - px, e.clientY - py)); pointer.x = e.clientX; pointer.y = e.clientY; if (drag === scope) scope?.input?.move?.(...pt(e)); });
 const end = e => { if (e.pointerId !== pid) return; pid = null; const live = pointer && drag === scope; pointer = null; if (live) scope?.input?.up?.(...pt(e)); };
 canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end); canvas.addEventListener('lostpointercapture', end);
 for (const t of ['gesturestart', 'contextmenu', 'dblclick', 'selectstart']) document.addEventListener(t, e => e.preventDefault(), { passive: false });
@@ -173,10 +177,13 @@ function stepParticles(dt) {
 }
 
 // ---------- Döngü ----------
-let last = 0, slow = 0, frames = 0; export const time = { t: 0 };
+let last = 0, slow = 0, frames = 0, before = 0, capped = false; export const time = { t: 0 };
 export const frameHooks = [];
 let lost = false;
-canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; });
+export const onLost = { f: null }; // sayfa yenilenmeden önce kalınan yeri sakla
+const revive = () => { if (lost && !document.hidden) location.reload(); };
+canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; onLost.f?.(); setTimeout(revive, 2000); });
+document.addEventListener('visibilitychange', () => { if (lost) setTimeout(revive, 1000); });
 canvas.addEventListener('webglcontextrestored', () => location.reload());
 export function step(dt) {
   time.t += dt; idle.t += dt;
@@ -200,7 +207,14 @@ function loop(now) {
   step(Math.min(raw, .05));
   renderer.render(scene, camera);
   // Yavaş tablette çözünürlüğü kademeli düşür
-  if (raw < .25 && ++frames > 60) { slow = slow * .95 + raw * .05; if (slow > .027 && dpr > 1 && frames > 160) { dpr = Math.max(1, dpr - .25); resize(); frames = 0; slow = 0; } else if (slow > .034 && frames > 200 && key.castShadow) { key.castShadow = false; } }
+  // Düşürmek işe yaramıyorsa (ör. 30 fps güç tasarrufu) geri al.
+  if (raw < .25 && ++frames > 60) {
+    slow = slow ? slow * .95 + raw * .05 : raw;
+    if (frames > 160 && slow > .027 && !capped && (before || dpr > 1)) {
+      if (before && slow > before * .92) { capped = true; dpr = Math.min(dpr + .25, devicePixelRatio || 1, 2); resize(); frames = slow = 0; }
+      else if (dpr > 1) { before = slow; dpr = Math.max(1, dpr - .25); resize(); frames = slow = 0; } else capped = true;
+    } else if (frames > 200 && slow > (capped ? .042 : .034)) key.castShadow = false;
+  }
 }
 export const start = () => requestAnimationFrame(t => { last = t; loop(t); });
 export { THREE };

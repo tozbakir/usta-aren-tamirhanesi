@@ -1,7 +1,7 @@
 // Karakterler, araçlar ve sahne dekoru: hepsi kodla modellenir, dış dosya gerekmez
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { THREE } from './core.js';
+import { THREE, discard } from './core.js';
 
 export const COLORS = {
   kirmizi: 0xe8283a, sari: 0xffc21a, mavi: 0x1f7ff0, turuncu: 0xff7a1a, yesil: 0x35b84b, mor: 0x8a4be0, pembe: 0xff6fae, beyaz: 0xf7f4ee, turkuaz: 0x19bfc4
@@ -175,9 +175,9 @@ export const VEH = {
     ext(prof([[-.5, 1.35], [.98, 1.35], [.98, 1.7], [.72, 2.95], [-.45, 2.95]], .22), 1.18, .1, P, [0, 0, .1], null, top); rbox(.1, .9, 1.12, .24, white, [.98, 2.25, .1], [0, 0, .2], top); for (const s of [.79]) rbox(.8, .85, .05, .18, glass, [.12, 2.25, s + .04], null, top);
     const arm = grp(top, [.75, 1.55, -.78]), b1 = ext(prof([[-.15, -.12], [.2, -.2], [1.35, 1.35], [1.2, 1.7], [.85, 1.55]], .15), .22, .05, P, [0, 0, 0], null, arm); const el = grp(arm, [1.18, 1.5, 0]); ext(prof([[-.25, .15], [.1, .22], [1, -1.05], [.85, -1.2]], .1), .2, .05, P, [0, 0, 0], null, el); for (const [o, x, y] of [[arm, 0, 0], [el, 0, 0]]) cyl(.13, .13, .44, gold, [x, y, 0], [1.571, 0, 0], o);
     const bk = grp(el, [.93, -1.12, 0]); ext(prof([[-.12, .1], [.2, .05], [.42, -.45], [.1, -.75], [-.5, -.62], [-.3, -.42], [-.02, -.42]], .08), .7, .05, dark, [0, 0, 0], null, bk); for (const z of [-.25, 0, .25]) mesh(new THREE.ConeGeometry(.07, .22, 10), chrome, [-.55, -.64, z], [0, 0, 1.8], bk); cyl(.09, .09, .5, gold, [0, 0, 0], [1.571, 0, 0], bk);
-    rbox(.24, .3, 1.5, .11, chrome, [1.12, 1.35, .1], null, top); lamps(top, 1.05, 1.62, .5, .1); sph(.13, mat(0xff8b1f, { emissive: 0xff6a00, emissiveIntensity: .5 }), [-.1, 3.12, .4], [1, .9, 1], top);
+    rbox(.24, .3, 1.5, .11, chrome, [1.12, 1.35, .1], null, top); lamps(top, 1.05, 1.62, .5, .1); sph(.13, mat(0xff8b1f, { emissive: 0xff6a00, emissiveIntensity: .5 }), [-.1, 3.12, -.38], [1, .9, 1], top);
     Object.assign(g.userData, { arm, elbow: el, bucket: bk, top, wheels: [] });
-    return { eyes: (() => { const r = face(top, .93, 2.3, .28, .29, P, 0x3aa55a, 1.62, .5, 1.09); r[0].forEach(e => e.position.x -= .1); r[1].position.z = .1; return r; })(), roof: [.15, 3.05, .1], color: 0xff9a1a };
+    return { eyes: (() => { const r = face(top, .93, 2.3, .28, .29, P, 0x3aa55a, 1.62, .5, 1.09); r[0].forEach(e => e.position.x -= .1); r[1].position.z = .1; return r; })(), roof: [.3, 3.05, .1], color: 0xff9a1a };
   },
   itfaiye(g, P) {
     rbox(5, .3, 1.2, .13, dark, [-.1, .78, 0], null, g);
@@ -185,10 +185,10 @@ export const VEH = {
     rbox(.12, .82, 1.36, .24, white, [2.34, 1.83, 0], [0, 0, .22], g); for (const s of [-1, 1]) { rbox(.8, .62, .06, .18, glass, [1.5, 1.95, s * .87], null, g); rbox(3.1, .16, .06, .03, white, [-1, 1.05, s * .885], null, g); rbox(1.6, .16, .06, .03, white, [1.55, 1.12, s * .885], null, g); for (const x of [-2, -1, 0]) { rbox(.82, .66, .05, .1, mat(0xc9d3de, { roughness: .35, metalness: .5 }), [x, 1.6, s * .885], null, g); rbox(.24, .06, .06, .03, dark, [x, 1.42, s * .92], null, g); } }
     rbox(.34, .32, 1.9, .14, chrome, [2.5, .66, 0], null, g); lamps(g, 2.6, 1.12, .62);
     const lad = grp(g, [-2.2, 2.38, 0]); for (const s of [-1, 1]) rbox(3.5, .13, .1, .05, chrome, [1.6, .05, s * .33], null, lad); for (let i = 0; i < 9; i++) cyl(.04, .04, .66, chrome, [.1 + i * .38, .05, 0], [1.571, 0, 0], lad); cyl(.26, .32, .26, dark, [-2.1, 2.24, 0], null, g);
-    const sir = grp(g, [1.5, 2.68, 0]); rbox(.36, .1, 1.1, .05, chrome, [0, 0, 0], null, sir); const sb = [[-1, 0x2b7cff], [1, 0xff3340]].map(([s, c]) => { const m = new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: .5, roughness: .2 }); rbox(.26, .22, .46, .1, m, [0, .13, s * .27], null, sir); return m; });
+    const sir = grp(g, [1.85, 2.68, 0]); rbox(.36, .1, 1.1, .05, chrome, [0, 0, 0], null, sir); const sb = [[-1, 0x2b7cff], [1, 0xff3340]].map(([s, c]) => { const m = new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: .5, roughness: .2 }); rbox(.26, .22, .46, .1, m, [0, .13, s * .27], null, sir); return m; });
     const noz = grp(g, [.35, 2.3, 0]); cyl(.16, .2, .3, gold, [0, 0, 0], null, noz); const nz = grp(noz, [0, .24, 0]); cyl(.09, .13, .65, chrome, [.28, 0, 0], [0, 0, -1.571], nz);
     tor(.27, .08, mat(0xffd35c), [-2.72, 1.4, 0], [0, 1.571, 0], g); Object.assign(g.userData, { ladder: lad, siren: sb, nozzle: nz }); wheelsFor(g, [[1.62, .92], [-1.6, .92], [1.62, -.92], [-1.6, -.92]], .62, .46, 0xfff3dc);
-    return { eyes: face(g, 2.27, 1.88, .31, .33, P, 0x6a4a2a, 1.14, .68, 2.59), roof: [.95, 2.66, 0], color: 0xe8283a };
+    return { eyes: face(g, 2.27, 1.88, .31, .33, P, 0x6a4a2a, 1.14, .68, 2.59), roof: [.85, 2.66, 0], color: 0xe8283a };
   },
   canavar(g, P) {
     const b = grp(g, [0, .72, 0]); rbox(3.3, .22, .9, .1, dark, [0, .55, 0], null, b);
@@ -202,7 +202,7 @@ export const VEH = {
   },
   camasir(g, P) {
     rbox(1.7, 2.7, 2.2, .24, P, [0, 1.5, 0], null, g); rbox(.1, .52, 2, .1, white, [.83, 2.45, 0], null, g); for (const z of [-.8, -.55]) { cyl(.1, .1, .12, gold, [.92, 2.47, z], [0, 0, 1.571], g); } rbox(.08, .26, .6, .08, mat(0x9fe8ff, { emissive: 0x44c8ff, emissiveIntensity: .4 }), [.88, 2.47, .55], null, g);
-    const drum = grp(g, [.72, 1.12, 0]); cyl(.68, .68, .4, mat(0x5f6d83, { roughness: .5, metalness: .4 }), [-.08, 0, 0], [0, 0, 1.571], drum); for (let i = 0; i < 3; i++) { const t = i * 2.094; rbox(.3, .1, .3, .05, steel, [.05, Math.cos(t) * .5, Math.sin(t) * .5], [t, 0, 0], drum); }
+    const drum = grp(g, [.76, 1.12, 0]); cyl(.68, .68, .4, mat(0x5f6d83, { roughness: .5, metalness: .4 }), [-.08, 0, 0], [0, 0, 1.571], drum); for (let i = 0; i < 3; i++) { const t = i * 2.094; rbox(.3, .1, .3, .05, steel, [.05, Math.cos(t) * .5, Math.sin(t) * .5], [t, 0, 0], drum); }
     tor(.74, .1, chrome, [.88, 1.12, 0], [0, 1.571, 0], g); const door = grp(g, [.95, 1.12, .8]); const gl = sph(.68, glass, [.02, 0, -.8], [.22, 1, 1], door); gl.castShadow = false; tor(.7, .07, P, [0, 0, -.8], [0, 1.571, 0], door);
     for (const x of [-.6, .6]) for (const z of [-.8, .8]) cyl(.13, .16, .2, dark, [x, .1, z], null, g); Object.assign(g.userData, { drum, door, wheels: [] });
     return { eyes: (() => { const r = face(g, .86, 2.1, .23, .33, P, 0x1f9fd0, 1.18, .74, 1.13); return r; })(), roof: [0, 2.87, 0], color: 0x19bfc4 };
@@ -221,7 +221,7 @@ export function makeVehicle(id, custom = {}) {
   Object.assign(f, { id, paint: P, holder, color: col, defColor: r.color, roof: r.roof });
   holder.traverse(o => { if (o.isMesh && o.material === P) { (f.panels ||= []).push(o); } });
   alive(g, ...r.eyes); const base = f.tick; let px = null, acc = null, accId = null;
-  f.accSet = a => { if (acc) holder.remove(acc); acc = a ? ACC[a]() : null; accId = a; if (acc) { acc.position.set(...r.roof); holder.add(acc); } };
+  f.accSet = a => { if (acc) discard(acc); acc = a ? ACC[a]() : null; accId = a; if (acc) { acc.position.set(...r.roof); holder.add(acc); } };
   f.rimSet = i => { const c = RIMS[i % RIMS.length]; for (const w of f.wheels) w.userData.rim.traverse(o => { if (o.isMesh && (o.userData.rimM || o.material.color?.getHex() === RIMS[0] || o.material.color?.getHex() === RIMS[1]) && o.material.metalness === 0) { o.userData.rimM = 1; o.material = mat(c, { roughness: .35 }); } }); };
   if (custom.acc) f.accSet(custom.acc); if (custom.rim) f.rimSet(custom.rim);
   f.speed = 0; f.bounce = 1;
@@ -250,7 +250,7 @@ let floorT, brickT;
 export function makeGarage() {
   const g = new THREE.Group(), st = new THREE.Group();
   floorT ||= tex((x, w, h) => { for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { x.fillStyle = (i + j) % 2 ? '#e9b98a' : '#f3cd9f'; x.fillRect(i * w / 2, j * h / 2, w / 2, h / 2); } x.strokeStyle = 'rgba(150,90,50,.25)'; x.lineWidth = 5; for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) x.strokeRect(i * w / 2, j * h / 2, w / 2, h / 2); }, 512, 512, 14, 10);
-  brickT ||= tex((x, w, h) => { x.fillStyle = '#2d8f96'; x.fillRect(0, 0, w, h); for (let r = 0; r < 8; r++) for (let c = -1; c < 4; c++) { const k = ((r * 7 + c * 13 + 40) % 5) * 4; x.fillStyle = `rgb(${52 + k},${158 + k},${164 + k})`; x.beginPath(); x.roundRect(c * 128 + (r % 2) * 64 + 5, r * 64 + 5, 118, 54, 14); x.fill(); } }, 512, 512, 7, 3);
+  brickT ||= tex((x, w, h) => { x.fillStyle = '#2d8f96'; x.fillRect(0, 0, w, h); for (let r = 0; r < 8; r++) for (let c = -1; c < 4; c++) { const k = ((r * 7 + c * 13 + 40) % 5) * 4; x.fillStyle = `rgb(${52 + k},${158 + k},${164 + k})`; const X = c * 128 + (r % 2) * 64 + 5, Y = r * 64 + 5, R = 14; x.beginPath(); x.moveTo(X + R, Y); x.arcTo(X + 118, Y, X + 118, Y + 54, R); x.arcTo(X + 118, Y + 54, X, Y + 54, R); x.arcTo(X, Y + 54, X, Y, R); x.arcTo(X, Y, X + 118, Y, R); x.closePath(); x.fill(); } }, 512, 512, 7, 3);
   const fl = mesh(new THREE.PlaneGeometry(50, 34), new THREE.MeshStandardMaterial({ map: floorT, roughness: .5 }), [0, 0, 6], [-1.571, 0, 0], g); fl.castShadow = false;
   const wl = mesh(new THREE.PlaneGeometry(50, 14), new THREE.MeshStandardMaterial({ map: brickT, roughness: .85 }), [0, 7, -5], null, g); wl.castShadow = false;
   const wood = mat(0xb06a35, { roughness: .7 }), woodL = mat(0xd8924f, { roughness: .7 }), cream = mat(0xfff0d8);

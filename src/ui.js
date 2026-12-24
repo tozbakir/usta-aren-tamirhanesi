@@ -16,8 +16,8 @@ export function btn(cls, html, f, label, p) { const b = document.createElement('
 let bubble, pips, hand, portraits = [], toolbar, meter, lastIds = [];
 export function init() {
   root = $('#arayuz');
-  bubble = el('balon'); bubble.innerHTML = '<img alt=""><span></span>'; press(bubble, () => lastIds.length && say(...lastIds));
-  pips = el('adimlar'); meter = el('olcer', '<i></i>'); hand = el('parmak', '<svg viewBox="0 0 64 80"><path d="M22 40V13c0-8 12-8 12 0v19c1-4 10-4 11 1 3-3 9-1 9 4 5-2 8 1 8 6v11c0 13-7 21-20 21-9 0-14-4-18-11L12 49c-4-7 4-13 10-9z" fill="#fff" stroke="#5a3319" stroke-width="4" stroke-linejoin="round"/></svg>'); toolbar = el('raf');
+  bubble = el('balon'); bubble.innerHTML = '<img alt=""><span></span>'; press(bubble, () => { if (!talk.on && lastIds.length) say(...lastIds); });
+  pips = el('adimlar'); toolbar = el('raf'); meter = el('olcer', '<i></i>'); hand = el('parmak', '<svg viewBox="0 0 64 80"><path d="M22 40V13c0-8 12-8 12 0v19c1-4 10-4 11 1 3-3 9-1 9 4 5-2 8 1 8 6v11c0 13-7 21-20 21-9 0-14-4-18-11L12 49c-4-7 4-13 10-9z" fill="#fff" stroke="#5a3319" stroke-width="4" stroke-linejoin="round"/></svg>');
   talk.onChange = (on, id) => { if (on && id && LINES[id] && !/^(n\d|c_|s_|b_|d_)/.test(id)) { bubble.querySelector('span').textContent = LINES[id]; bubble.classList.add('acik'); } bubble.classList.toggle('konusuyor', on); };
   frameHooks.push(tickHint);
 }

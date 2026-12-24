@@ -17,7 +17,7 @@ addEventListener('pointerdown', unlock, true); addEventListener('pointerup', unl
 document.addEventListener('visibilitychange', () => { if (!ctx) return; document.hidden ? ctx.suspend() : ctx.resume().catch(() => {}); });
 
 const load = id => {
-  if (!bufs.has(id)) bufs.set(id, fetch(`voices/${id}.mp3`).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((ok, no) => ctx.decodeAudioData(b, ok, no))).catch(() => null));
+  if (!bufs.has(id)) bufs.set(id, fetch(`voices/${id}.mp3`).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((ok, no) => ctx.decodeAudioData(b, ok, no))).catch(() => { bufs.delete(id); return null; }));
   return bufs.get(id);
 };
 async function preload() { const ids = Object.keys(LINES).sort((a, b) => LINES[a].length - LINES[b].length); for (let i = 0; i < ids.length; i += 6) await Promise.all(ids.slice(i, i + 6).map(load)); }
@@ -33,7 +33,7 @@ async function one(id, my) {
   const b = await load(id); if (my !== token) return;
   return new Promise(res => {
     // Her durumda biter: ses hiç başlamasa da oyun takılmaz
-    const t = setTimeout(res, (b ? b.duration * 1000 : est) + 700), done = () => { clearTimeout(t); res(); };
+    let left = (b ? b.duration * 1000 : est) + 700, t; const tick = () => { if (!document.hidden) left -= 250; if (left <= 0) res(); else t = setTimeout(tick, 250); }; t = setTimeout(tick, 250); const done = () => { clearTimeout(t); res(); };
     if (b) { const s = cur = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = 1.25; s.buffer = b; s.connect(g).connect(ctx.destination); s.onended = done; s.start(); }
     else { const a = cur = new Audio(`voices/${id}.mp3`); a.onended = done; a.play().catch(done); }
   });
