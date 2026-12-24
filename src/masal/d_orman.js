@@ -43,7 +43,7 @@ export default {
     instruct('or_ev'); await o.tasi({ kok, parcalar: parca, yuvalar: B.map(([k, , x]) => ({ key: k, pos: V(x, 1.18, -1.35) })), ad: k => 'or_' + k, R: 1, snapZ: 0, lift: .3, oldu: it => { const a = o.ayilar[AY[it.userData.key]]; hop(a, .3); } });
     o.poz('cheer'); for (const a of o.ayilar) hop(a, .4); await tell('or_mis'); o.poz('idle');
     // 3) Beşik sallama
-    await o.yuru(51.6); const s = o.besik.userData.s, kk = pet('ayi'); kk.scale.setScalar(.8); kk.rotation.set(0, 0, 1.35); kk.position.set(-.1, .95, 0); s.add(kk); await o.odak([53.4, 2.9, 0], 5.6, 3.4); instruct('or_uyku'); let a = 0, h = 0; o.every(dt => { h += (-a * 14 - h * 1.1) * dt; a += h * dt; s.rotation.z = Math.max(-.3, Math.min(.3, a)); });
+    await o.yuru(51.6); const s = o.besik.userData.s, kk = pet('ayi'); kk.scale.setScalar(.8); kk.rotation.set(0, 0, 1.35); kk.position.set(-.1, .95, 0); s.add(kk); await o.odak([52.7, 2.95, 0], 7, 3.6); instruct('or_uyku'); let a = 0, h = 0; o.every(dt => { h += (-a * 14 - h * 1.1) * dt; a += h * dt; s.rotation.z = Math.max(-.3, Math.min(.3, a)); });
     await o.surt(o.besik, 1.6, (k, dx) => { h += dx * 5; if (Math.random() < .05) emit('bub', V(54, 4, .4), 1, { size: .12, up: .5, speed: .2, g: -.3 }); }); for (const e of kk.children) if (e.userData.ball) e.userData.set(0); await tell('or_uyudu');
     await o.takip(); o.ayilar[2].visible = false; [58, 59.8].forEach((x, i) => o.ayilar[i].position.set(x, 1.6, -1.1)); await o.yuru(56.6); o.poz('wave', 2.5); await tell('or_son'); return o.ayilar[1];
   }

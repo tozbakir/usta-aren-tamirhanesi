@@ -3,8 +3,8 @@ import * as K from '../core.js';
 import { THREE, wait, to, pop, hop, nearest, toScreen, sparkle, shot, anim, ease } from '../core.js';
 import * as M from '../models.js';
 import { grp, rbox, cyl, tor, mat, V, bake, mesh } from '../models.js';
-import { sfx, talk, say } from '../audio.js';
-import { tell, instruct, btn, ICON, $ } from '../ui.js';
+import { sfx, talk, say, ezgi, hazirla } from '../audio.js';
+import { tell, instruct } from '../ui.js';
 import { save, store } from '../save.js';
 import { LINES } from '../lines.js';
 import { dunyaKur } from './motor.js';
@@ -23,7 +23,8 @@ import s_deniz from './soz_deniz.js';
 import s_kar from './soz_kar.js';
 import s_ejder from './soz_ejder.js';
 import s_dino from './soz_dino.js';
-Object.assign(LINES, sOrtak, s_orman, s_fasulye, s_deniz, s_kar, s_ejder, s_dino);
+const SOZ = [s_orman, s_fasulye, s_deniz, s_kar, s_ejder, s_dino];
+Object.assign(LINES, sOrtak, ...SOZ);
 export const DUNYA = [orman, fasulye, deniz, kar, ejder, dino];
 let B; export const baglan = b => { B = b; }; // main.js: { enter, home, parentBtn, fade, usta }
 const kayit = () => save.masal ||= {};
@@ -38,13 +39,13 @@ function kule(s = 1) { const g = new THREE.Group(), t = mt(0xe9dcf2), c = [0x9b8
 
 // ---- Dünya seçimi: solda tamirhane, sağda masal kitabı ----
 export function secim() {
-  B.enter('secim'); K.lightRig([0, 0, 0], 9); const r = K.scope.root; r.add(gokKubbe([0x8fc9ee, 0xc9e8f6, 0xfff0d6, 0xffe6c2]));
-  const ada = (x, c) => { const g = grp(r, [x, 0, 0]); cyl(3, 2.5, .7, mt(0xd9ab7c), [0, -.62, 0], null, g, 48); cyl(3.1, 3.05, .42, mt(c), [0, -.21, 0], null, g, 48); return g; };
+  B.enter('secim'); ezgi('usta'); K.lightRig([0, 0, 0], 9); const r = K.scope.root; r.add(gokKubbe([0x8fc9ee, 0xc9e8f6, 0xfff0d6, 0xffe6c2]));
+  const dik = innerHeight > innerWidth; const ada = (x, c) => { const g = grp(r, dik ? [0, x < 0 ? 3.1 : -2.6, 0] : [x, 0, 0]); cyl(3, 2.5, .7, mt(0xd9ab7c), [0, -.62, 0], null, g, 48); cyl(3.1, 3.05, .42, mt(c), [0, -.21, 0], null, g, 48); return g; };
   const u = ada(-3.75, 0xf3cd9f), m = ada(3.75, 0xb4e29a), kam = M.makeVehicle('kamyon', save.custom.kamyon); kam.scale.setScalar(.82); kam.rotation.y = -.55; kam.position.set(.1, 0, -.1); u.add(kam); K.scope.onUpdate((d, t) => kam.userData.tick(d, t));
   const k = kitap(5, 3); k.scale.setScalar(.92); k.rotation.x = .16; k.position.set(0, .72, .1); m.add(k); const ku = kule(1.25); ku.position.set(-.2, .74, -.35); m.add(ku); const kb = canli(masalKediba()); kb.scale.setScalar(.85); kb.position.set(1.55, .74, .75); kb.rotation.y = -.4; m.add(kb);
-  const a = canli(masalAren()); a.position.set(0, -.4, 2.1); a.scale.setScalar(.95); r.add(a); a.userData.pose = 'wave'; cyl(1, .8, .4, mt(0xfff3df), [0, -.6, 2.1], null, r, 36);
+  const a = canli(masalAren()); a.position.set(dik ? -2.3 : 0, dik ? -3.3 : -.4, 2.1); a.scale.setScalar(.95); r.add(a); a.userData.pose = 'wave'; cyl(1, .8, .4, mt(0xfff3df), [a.position.x, a.position.y - .2, 2.1], null, r, 36);
   for (const [x, y, z, s] of [[-9, 4.6, -12, 1.3], [1, 6, -16, 1.7], [9.5, 4.8, -12, 1.2]]) { const c = M.cloud(s); c.position.set(x, y, z); r.add(c); }
-  shot([0, 1.15, 0], [0, .3, 1], 13.6, 6.3, 0); let son = false, n = 0; K.scope.hint = () => (n++ % 240 < 120 ? u : m).getWorldPosition(V(0, 0, 0)).add(V(0, 1.2, 1));
+  dik ? shot([0, 1.9, 0], [0, .3, 1], 7.8, 12, 0) : shot([0, 1.15, 0], [0, .3, 1], 13.6, 6.3, 0); let son = false, n = 0; K.scope.hint = () => (n++ % 240 < 120 ? u : m).getWorldPosition(V(0, 0, 0)).add(V(0, 1.2, 1));
   K.scope.input = { down(x, y) { if (son) return; const g = nearest(x, y, [u, m], 420); if (!g) return; son = true; sfx.good(); hop(g, .5); a.userData.pose = 'cheer'; a.rotation.y = g === u ? -.7 : .7; say(g === u ? 'secim_usta' : 'secim_masal'); wait(.9).then(async () => { const s = K.scope; await B.fade(true); if (K.scope !== s) return; g === u ? B.usta() : masalKitabi(); B.fade(false); }); } };
   B.parentBtn(); instruct('secim');
 }
@@ -52,10 +53,10 @@ export function secim() {
 // ---- Masal kitabı: her masal bir sayfa resmi ----
 const YER = [[-4.5, -1.75], [-1.75, -1.75], [1.75, -1.75], [4.5, -1.75], [-3.1, 1.6], [3.1, 1.6]];
 export function masalKitabi() {
-  B.enter('kitap'); K.lightRig([0, 0, 0], 10); const r = K.scope.root, sv = kayit(); r.add(gokKubbe([0x7f9fe0, 0xb9c9f3, 0xffe3cf, 0xffd9c2])); const g = kitap(13.4, 8); r.add(bake(g));
+  B.enter('kitap'); ezgi('masal'); hazirla(Object.keys(sOrtak)); K.lightRig([0, 0, 0], 10); const r = K.scope.root, sv = kayit(); r.add(gokKubbe([0x7f9fe0, 0xb9c9f3, 0xffe3cf, 0xffd9c2])); const dik = innerHeight > innerWidth, g = dik ? kitap(8.8, 11.6) : kitap(13.4, 8), Y = dik ? [[-2.1, -3.9], [2.1, -3.9], [-2.1, -.5], [2.1, -.5], [-2.1, 2.9], [2.1, 2.9]] : YER; r.add(bake(g));
   for (const [x, y, z, s] of [[-11, 1, -9, 1.5], [0, 2.6, -14, 2], [11, 1.2, -9, 1.4], [-10, -3, 2, 1.2], [10.5, -3.2, 1, 1.3]]) { const c = M.cloud(s); c.position.set(x, y, z); r.add(c); }
-  const yerler = DUNYA.map((d, i) => { const p = grp(r, [YER[i][0], .08, YER[i][1]]), q = grp(p); golge(cyl(1.32, 1.32, .08, mt(d.renk), [0, 0, 0], null, p, 40)); tor(1.32, .07, mt(sv[d.id] ? 0xffc93c : 0xffffff), [0, .04, 0], [1.571, 0, 0], p); q.add(d.maket()); if (sv[d.id]) { const s = M.star3(.34); s.position.set(1, 2.1, 0); p.add(s); K.scope.onUpdate((dt, t) => { s.rotation.y = t * 1.5; }); } q.scale.setScalar(.9); p.userData = { i, q }; pop(q, .7 + i * .08, .9); return p; });
-  const kb = canli(masalKediba()); kb.position.set(0, .06, 2.1); kb.scale.setScalar(1); r.add(kb); shot([0, .35, .1], [0, .78, 1], 15.4, 8.6, 0); const yeni = Math.max(0, DUNYA.findIndex(d => !sv[d.id])); K.scope.onUpdate((d, t) => { const q = yerler[yeni].userData.q; q.position.y = Math.max(0, Math.sin(t * 3)) * .22; });
+  const yerler = DUNYA.map((d, i) => { const p = grp(r, [Y[i][0], .08, Y[i][1]]), q = grp(p); golge(cyl(1.32, 1.32, .08, mt(d.renk), [0, 0, 0], null, p, 40)); tor(1.32, .07, mt(sv[d.id] ? 0xffc93c : 0xffffff), [0, .04, 0], [1.571, 0, 0], p); q.add(d.maket()); if (sv[d.id]) { const s = M.star3(.34); s.position.set(1, 2.1, 0); p.add(s); K.scope.onUpdate((dt, t) => { s.rotation.y = t * 1.5; }); } q.scale.setScalar(.9); p.userData = { i, q }; pop(q, .7 + i * .08, .9); return p; });
+  const kb = canli(masalKediba()); kb.position.set(0, .06, dik ? 4.7 : 2.1); kb.rotation.x = -.28; r.add(kb); dik ? shot([0, .6, -.2], [0, .95, 1], 10, 12, 0) : shot([0, .35, .1], [0, .78, 1], 15.4, 8.6, 0); const yeni = Math.max(0, DUNYA.findIndex(d => !sv[d.id])); K.scope.onUpdate((d, t) => { const q = yerler[yeni].userData.q; q.position.y = Math.max(0, Math.sin(t * 3)) * .22; });
   K.scope.hint = () => yerler[yeni].getWorldPosition(V(0, 0, 0)).add(V(0, .8, .4)); let son = false;
   K.scope.input = { down(x, y) { if (son) return; const p = nearest(x, y, yerler, 150); if (!p) { const s = toScreen(kb.position.clone().add(V(0, .8, 0))); if (Math.hypot(s.x - x, s.y - y) < 110) { sfx.meow(); hop(kb, .5); } return; } son = true; sfx.good(); hop(p, .7); say(DUNYA[p.userData.i].id + '_ad'); wait(1.3).then(() => masal(p.userData.i)); } };
   B.home(() => secim()); B.parentBtn(); if (DUNYA.length > 1 && DUNYA.every(d => sv[d.id]) && !sv.tebrik) { sv.tebrik = 1; store(); K.confetti(); sfx.win(); tell('m_tebrik'); } else instruct('m_kitap');
@@ -63,7 +64,7 @@ export function masalKitabi() {
 
 // ---- Bir masalı oynat ----
 export async function masal(i) {
-  const d = DUNYA[i]; const s0 = K.scope; await B.fade(true); if (K.scope !== s0) return; B.enter('masal'); B.home(() => masalKitabi()); const o = dunyaKur(d); d.kur(o); o.pisir(); o.basla(d.x0 ?? -4); if (window.__t) window.__t.o = o; B.fade(false);
+  const d = DUNYA[i], s0 = K.scope; await B.fade(true); if (K.scope !== s0) return; B.enter('masal'); ezgi('masal'); B.home(() => masalKitabi()); hazirla(Object.keys(SOZ[i])); const o = dunyaKur(d); d.kur(o); o.pisir(); o.basla(d.x0 ?? -4); if (window.__t) window.__t.o = o; B.fade(false);
   o.poz('wave'); await tell('m_bir_varmis', d.id + '_giris'); o.poz('idle'); const dost = await d.oyna(o); await o.ucElma(dost); kayit()[d.id] = 1; store(); await tell('m_bitti');
   const s = K.scope; await B.fade(true); if (K.scope !== s) return; masalKitabi(); B.fade(false);
 }

@@ -23,7 +23,9 @@ const load = id => {
   if (!bufs.has(id)) { bufs.set(id, bytes(id).then(b => { if (!b) throw 0; return new Promise((ok, no) => ctx.decodeAudioData(b.slice(0), ok, no)); }).catch(() => { bufs.delete(id); return null; })); if (bufs.size > 24) bufs.delete(bufs.keys().next().value); }
   return bufs.get(id);
 };
-async function preload() { const ids = Object.keys(LINES).sort((a, b) => LINES[a].length - LINES[b].length); for (let i = 0; i < ids.length; i += 6) await Promise.all(ids.slice(i, i + 6).map(bytes)); }
+// Tamirhane sesleri baştan, masal sesleri o masala girince belleğe alınır
+const ilk = Object.keys(LINES); export async function hazirla(l) { for (let i = 0; i < l.length; i += 6) await Promise.all(l.slice(i, i + 6).map(bytes)); }
+async function preload() { const ids = [...ilk, 'secim', 'secim_usta', 'secim_masal'].sort((a, b) => (LINES[a] || '').length - (LINES[b] || '').length); await hazirla(ids); }
 const setTalk = (on, id = null) => { talk.on = on; talk.id = id; talk.onChange?.(on, id); if (ctx) music.gain.setTargetAtTime(save.music ? (on ? .07 : .17) : 0, ctx.currentTime, .15); };
 export function hush() { token++; if (cur) { try { cur.stop ? cur.stop() : cur.pause(); } catch (_) {} cur = null; } setTalk(false); }
 export function say(...ids) {
@@ -64,13 +66,17 @@ export const sfx = {
   horn: () => { for (const f of [392, 494]) { tone(f, .16, { type: 'square', v: .09 }); tone(f, .36, { at: .22, type: 'square', v: .09 }); } }, engine: () => lim('e', 170, () => tone(72, .2, { type: 'sawtooth', to: 80, v: .05 })), rock: () => { tone(90, .22, { to: 50, v: .5 }); noise(.2, 420, { v: .3 }); }, meow: () => { tone(620, .22, { to: 880, v: .16, type: 'triangle' }); tone(880, .35, { at: .2, to: 520, v: .16, type: 'triangle' }); }, whoosh: () => noise(.4, 500, { to: 2400, v: .14 }), drum: () => lim('d', 230, () => { noise(.22, 380, { v: .12 }); tone(88, .2, { v: .14 }); })
 };
 // Yumuşak, tekrar eden ksilofon müziği
-const CH = [[48, 64, 67, 72], [45, 60, 64, 69], [41, 57, 60, 65], [43, 59, 62, 67]], ME = [76, 0, 79, 0, 81, 79, 76, 0, 72, 0, 76, 0, 74, 0, 0, 0, 77, 0, 81, 0, 79, 77, 76, 0, 74, 0, 71, 0, 72, 0, 0, 0]; let nt = 0, si = 0;
+const USTA = [[48, 64, 67, 72], [45, 60, 64, 69], [41, 57, 60, 65], [43, 59, 62, 67]], USTA_M = [76, 0, 79, 0, 81, 79, 76, 0, 72, 0, 76, 0, 74, 0, 0, 0, 77, 0, 81, 0, 79, 77, 76, 0, 74, 0, 71, 0, 72, 0, 0, 0];
+// Masal: üç vuruşlu, yavaş müzik kutusu
+const MASAL = [[53, 65, 69, 72], [50, 62, 65, 69], [46, 58, 62, 65], [48, 60, 64, 67]], MASAL_M = [81, 0, 84, 0, 81, 0, 77, 0, 0, 79, 81, 0, 74, 0, 77, 0, 82, 0, 81, 0, 79, 0, 76, 0, 77, 0, 0, 0, 0, 0, 0, 0]; let CH = USTA, ME = USTA_M, vur = .235;
+export function ezgi(k) { const m = k === 'masal'; if (m === (CH === MASAL)) return; CH = m ? MASAL : USTA; ME = m ? MASAL_M : USTA_M; vur = m ? .3 : .235; si = 0; }
+let nt = 0, si = 0;
 const hz = n => 440 * Math.pow(2, (n - 69) / 12);
 function song() {
   if (!ctx || ctx.state !== 'running' || !save.music) { if (ctx) { nt = 0; music.gain.value = 0; } return; }
   if (nt < ctx.currentTime) { nt = ctx.currentTime + .05; if (!talk.on) music.gain.setTargetAtTime(.17, ctx.currentTime, .3); }
   while (nt < ctx.currentTime + .4) {
     const at = nt - ctx.currentTime, c = CH[(si >> 3) % 4], b = si % 8; if (b % 4 === 0) tone(hz(c[0]), .5, { at, type: 'triangle', v: .5, out: music }); if (b % 2) tone(hz(c[1 + (b >> 1) % 3]), .22, { at, v: .2, out: music });
-    const m = ME[si % 32]; if (m && (si >> 5) % 3 !== 2) { tone(hz(m), .4, { at, v: .32, out: music }); tone(hz(m) * 4, .08, { at, v: .05, out: music }); } nt += .235; si++;
+    const m = ME[si % 32]; if (m && (si >> 5) % 3 !== 2) { tone(hz(m), .4, { at, v: .32, out: music }); tone(hz(m) * 4, .08, { at, v: .05, out: music }); } nt += vur; si++;
   }
 }
