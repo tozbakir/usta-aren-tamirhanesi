@@ -59,7 +59,7 @@ export function bake(g) {
   g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert(), by = new Map(), out = new THREE.Group();
   g.traverseVisible(o => {
     if (!o.isMesh) return; let q = o.geometry.clone(); if (q.index) q = q.toNonIndexed();
-    for (const k of Object.keys(q.attributes)) if (!['position', 'normal', 'uv', o.material.vertexColors && 'color'].includes(k)) q.deleteAttribute(k);
+    for (const k of Object.keys(q.attributes)) if (!['position', 'normal', o.material.map && 'uv', o.material.vertexColors && 'color'].includes(k)) q.deleteAttribute(k);
     q.applyMatrix4(inv.clone().multiply(o.matrixWorld)); (by.get(o.material) || by.set(o.material, []).get(o.material)).push(q);
   });
   for (const [m, l] of by) { const o = new THREE.Mesh(mergeGeometries(l), m); o.castShadow = !m.transparent; o.receiveShadow = true; out.add(o); }

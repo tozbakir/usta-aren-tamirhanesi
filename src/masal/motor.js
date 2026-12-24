@@ -49,12 +49,12 @@ export function dunyaKur(ayar = {}) {
   o.basla = (x, y) => { P.x = x; P.y = y ?? yuk(bul(x, 0, 99), x) ?? 0; P.ust = bul(x, P.y, .6); iz.length = 0; for (let i = 20; i >= 0; i--) iz.push([P.x - i * .1, P.y]); Kb.position.set(P.x - 1.4, P.y, -.5); kam.c = null; };
   const yuk = (p, x) => p && (typeof p.y === 'function' ? p.y(sin(p.x0, x, p.x1)) : p.y);
   const bul = (x, y, yukari = .62, asagi = .95) => { let b = null, bd = 1e9; for (const p of o.plat) { if (p.kapali || x < p.x0 || x > p.x1) continue; const d = yuk(p, x) - y; if (d > yukari || d < -asagi) continue; if (Math.abs(d) < bd) { bd = Math.abs(d); b = p; } } return b; };
-  o.zeminY = x => yuk(bul(x, P.y, 9, 9), x) ?? P.y;
+  o.zeminY = x => yuk(bul(x, P.y, 9, 99), x) ?? P.y;
   // Zıplanacak yer: dokunulan noktaya ya da gidilen yöne en uygun basamak
-  const atla = (yon, tap) => { let b = null, bs = 1e9; for (const p of o.plat) { if (p.kapali || p === P.ust) continue; const gen = p.x1 - p.x0, lx = gen < 1.1 ? (p.x0 + p.x1) / 2 : sin(p.x0 + .5, P.x + yon * 1.7, p.x1 - .5), dx = (lx - P.x) * yon, y = yuk(p, lx), dy = y - P.y; if (dx < .2 || dx > 4.3 || dy > 2.7 || dy < -6) continue; const u = P.ust, bitisik = u && Math.abs(dy) <= .6 && p.x0 <= u.x1 + .1 && p.x1 >= u.x0 - .1; let s = tap ? Math.hypot(lx - tap.x, y + .6 - tap.y) : dx + Math.abs(dy) * .25 - (dy > .6 ? .4 : 0); if (bitisik) s += 5; if (lx > P.sag) continue; if (s < bs) { bs = s; b = { p, x: lx, y, bitisik }; } } return b; };
+  const atla = (yon, tap) => { let b = null, bs = 1e9; for (const p of o.plat) { if (p.kapali || p === P.ust) continue; const gen = p.x1 - p.x0, lx = gen < 1.1 ? (p.x0 + p.x1) / 2 : sin(p.x0 + .5, P.x + yon * 1.7, p.x1 - .5), dx = (lx - P.x) * yon, y = yuk(p, lx), dy = y - P.y; if (dx < .2 || dx > 4.3 || dy > 2.7 || dy < -6) continue; const u = P.ust, bitisik = u && Math.abs(dy) <= .6 && p.x0 <= u.x1 + .1 && p.x1 >= u.x0 - .1; let s = tap ? Math.hypot(lx - tap.x, y + .6 - tap.y) : dx + Math.abs(dy) * .25 - (dy > .6 ? .4 : 0) + (dy < -.6 ? 2 : 0); if (bitisik) s += 5; if (lx > P.sag) continue; if (s < bs) { bs = s; b = { p, x: lx, y, bitisik }; } } return b; };
   const uc = (h, sonra, yuksek) => { const x0 = P.x, y0 = P.y, d = Math.abs(h.x - x0), T = .5 + d * .075 + Math.max(0, h.y - y0) * .06, H = yuksek ?? Math.max(.85, h.y - y0 + .75, (y0 - h.y) * .2); P.hava = { t: 0, T, f: k => { P.x = x0 + (h.x - x0) * k; P.y = y0 + (h.y - y0) * k + H * 4 * k * (1 - k) * (h.y > y0 + 1 ? .8 : 1); }, son: () => { P.x = h.x; P.y = h.y; P.ust = h.p; kondu(h.p); sonra?.(); } }; P.v = 0; };
   const kondu = p => { sfx.land(); if (p?.g) p.basi = .18; emit('ball', V(P.x, P.y + .05, .2), 5, { colors: [0xffffff, 0xf3e6cf], size: .08, up: .6, speed: 1.2, life: .45, g: 2 }); if (p?.sicrat) { const h = p.sicrat; sfx.jump(); p.basi = .4; uc({ p: bul(h.x, h.y, .7) || p, x: h.x, y: h.y }, null, Math.max(1.6, h.y - P.y + 1.2)); } p?.bas?.(p); };
-  o.zipla = tap => { if (P.hava || o.mod === 'yuz') return; const yon = tap ? Math.sign(tap.x - P.x) || P.yon : P.yon; P.yon = yon; bos = 0; kIleriBit(); sfx.jump(); if (o.mod === 'kay') { P.hz = 1; P.zy = 5.6; return; } const h = atla(yon, tap); if (h && !h.bitisik) { P.git = null; uc(h); } else { const lx = P.x + yon * (P.git !== null || P.bas ? 1.1 : 0), p = lx <= P.sag && bul(lx, P.y); uc(p ? { p, x: lx, y: yuk(p, lx) } : { p: P.ust, x: P.x, y: P.y }, null, 1.25); } };
+  o.zipla = tap => { if (P.hava || o.mod === 'yuz') return; const yon = tap ? Math.sign(tap.x - P.x) || P.yon : P.yon; P.yon = yon; bos = 0; kIleriBit(); sfx.jump(); if (o.mod === 'kay') { if (P.hz) return; P.hz = 1; P.zy = 5.6; return; } const h = atla(yon, tap); if (h && !h.bitisik) { P.git = null; uc(h); } else { const lx = P.x + yon * (P.git !== null || P.bas ? 1.1 : 0), p = lx <= P.sag && bul(lx, P.y); uc(p ? { p, x: lx, y: yuk(p, lx) } : { p: P.ust, x: P.x, y: P.y }, null, 1.25); } };
   const kIleriBit = () => { if (kIleri) kIleri.bitti = true; };
   const kenarda = yon => { const h = atla(yon); return h && !h.bitisik ? h : null; };
   P.sag = 1e9; P.sol = -1e9;
@@ -68,7 +68,8 @@ export function dunyaKur(ayar = {}) {
     } else if (o.mod === 'kay') { // kızak: kendi gider, dokununca zıplar
       P.oto += ((o.kol ? o.hizi * 1.75 : 0) - P.oto) * Math.min(1, dt * 1.6); P.x = Math.min(P.sag, P.x + P.oto * dt); const y = o.zeminY(P.x); if (P.hz) { P.zy -= 13 * dt; P.y += P.zy * dt; if (P.y <= y && P.zy < 0) { P.hz = 0; P.y = y; sfx.land(); } } else P.y += (y - P.y) * Math.min(1, dt * 18);
     } else {
-      if (o.kol && P.bas && K.pointer) { const q = onPlane(K.pointer.x, K.pointer.y, V(0, P.y + 1, 0), V(0, 0, 1)); if (q) P.git = q.x; }
+      if (o.kol && P.bas && K.pointer && t > (P.don || 0)) { // kamera dönerken basılı parmağın yeri kaymasın
+        const q = onPlane(K.pointer.x, K.pointer.y, V(0, P.y + 1, 0), V(0, 0, 1)); if (q) P.git = q.x; }
       if (P.git !== null) {
         const dx = sin(P.sol, P.git, P.sag) - P.x, yon = Math.sign(dx); if (Math.abs(dx) < .1) { if (!P.bas) { P.git = null; } P.v *= .6; }
         else {
@@ -99,7 +100,7 @@ export function dunyaKur(ayar = {}) {
       if (bos > 6.5) { bos = -1e9; instruct(kenarda(P.yon) && !kenarda(P.yon).bitisik ? 'm_zipla' : 'm_gel'); hop(Kb, .3); } }
     dug?.classList.toggle('cagir', bekle > .3 || (!!kIleri && !kIleri.bitti));
   });
-  const kGit = h => { kIleri = { yon: P.yon, ax: P.x, p: h.p }; const gen = h.p.x1 - h.p.x0, bx = sin(h.p.x0 + .35, h.x + P.yon * 1.1, Math.max(h.p.x0 + .35, h.p.x1 - .35)); kHava = { t: 0, a: Kb.position.clone(), b: V(gen < 1.6 ? h.x : bx, h.y, -.5) }; Kb.userData.hava = true; sfx.meow(); if (kenarSay++ < 2) setTimeout(() => K.scope === S && !talk.on && cue('m_zipla'), 700); };
+  const kGit = h => { if (o.kedibaSerbest) return; kIleri = { yon: P.yon, ax: P.x, p: h.p }; const gen = h.p.x1 - h.p.x0, bx = sin(h.p.x0 + .35, h.x + P.yon * 1.1, Math.max(h.p.x0 + .35, h.p.x1 - .35)); kHava = { t: 0, a: Kb.position.clone(), b: V(gen < 1.6 ? h.x : bx, h.y, -.5) }; Kb.userData.hava = true; sfx.meow(); if (kenarSay++ < 2) wait(.7).then(() => o.kol && kIleri && !kIleri.bitti && !talk.on && cue('m_zipla')); };
 
   // ---------- Kamera ----------
   const kam = o.kam = { c: null, g: null, w: 9.6, h: 5.4 }; let isikX = 1e9, isikY = 0;
@@ -134,11 +135,11 @@ export function dunyaKur(ayar = {}) {
       move(x, y) { if (P.bas && o.mod === 'yer' && T.y - y > 70 && K.time.t - T.t < .4) { P.bas = false; T.t = -9; o.zipla(); } },
       up() { if (P.bas && K.time.t - T.t > .4 && o.mod === 'yer') P.git = null; P.bas = false; }, cancel() { P.bas = false; }
     };
-    S.hint = () => { if (o.mod === 'kay') return V(P.x + 1, P.y + 1.2, 0); const h = o.mod === 'yer' && kenarda(P.yon); if (h && !bul(P.x + P.yon * .5, P.y)) return V(h.x, h.y + .5, 0); const x = Math.min(P.hedef ?? P.x + 3, P.x + 2.8); return V(x, o.mod === 'yuz' ? P.y + 1 + ((o.yildizlar.find(q => q.position.x > P.x + 1)?.position.y ?? P.y + 1) - P.y - 1) * .5 : o.zeminY(x) + .5, 0); };
+    S.hint = () => { if (o.mod === 'kay') return V(P.x + 1, P.y + 1.2, 0); const h = o.mod === 'yer' && kenarda(P.yon); if (h && !bul(P.x + P.yon * .5, P.y)) return V(h.x, h.y + .5, 0); const x = Math.max(P.x + 1.7, Math.min(P.hedef ?? P.x + 3, P.x + 2.8)); return V(x, o.mod === 'yuz' ? P.y + 1 + ((o.yildizlar.find(q => q.position.x > P.x + 1)?.position.y ?? P.y + 1) - P.y - 1) * .5 : o.zeminY(x) + .5, 0); };
   };
-  const kolKapa = () => { o.kol = false; P.bas = false; P.git = null; bekle = 0; dug?.remove(); dug = null; stop(); };
+  const kolKapa = () => { o.kol = false; if (o.mod === 'yuz') P.yy = P.y; P.bas = false; P.git = null; bekle = 0; dug?.remove(); dug = null; stop(); };
   // Çocuk yürür: Aren x'e varınca söz çözülür
-  o.yuru = x => { kolAc(); P.sag = x; P.hedef = x; kam.g = null; return new Promise(res => { const b = every(() => { if (P.x < x - .12 || P.hava) return; b(); kolKapa(); P.sag = 1e9; res(); }); }); };
+  o.yuru = x => { kolAc(); P.sag = x; P.hedef = x; if (kam.g) P.don = K.time.t + 1; kam.g = null; const sol = P.sol === -1e9; if (sol) P.sol = P.x - 2.8; return new Promise(res => { const b = every(() => { if (o.mod === 'yer' && !P.hava && P.x > x - .9 && P.x < x - .12) { P.bas = false; P.git = x; } if (P.x < x - .12 || P.hava || P.hz) return; b(); kolKapa(); P.oto = 0; P.sag = 1e9; if (sol) P.sol = -1e9; res(); }); }); };
   // Kendi yürür (sahne geçişleri için)
   o.git = x => { P.git = x; P.otoAtla = true; return new Promise(res => { const b = every(() => { if (Math.abs(P.x - x) < .14 && !P.hava) { b(); P.git = null; P.otoAtla = false; res(); } else if (P.git === null && !P.hava) P.git = x; }); }); };
   o.poz = (k, s) => { A.userData.pose = Kb.userData.pose = k; if (s) return wait(s).then(() => { A.userData.pose = Kb.userData.pose = 'idle'; }); };
@@ -146,22 +147,23 @@ export function dunyaKur(ayar = {}) {
   o.surpriz = (g, f, tek) => { g.userData.dokun = () => { g.userData.kapali = true; if (!tek) wait(5).then(() => { g.userData.kapali = false; }); f(g); }; o.esyalar.push(g); return g; };
 
   // ---------- Öğretici etkileşimler (hepsi sonsuz deneme hakkı verir, el işareti yardım eder) ----------
+  const sus = () => new Promise(res => { let n = 0; const b = every(dt => { if ((n += dt) > 4 || !talk.on) { b(); res(); } }); }); // son söz yarıda kesilmesin
   const girdi = i => { S.input = i; }, ipucu = f => { S.hint = f; };
   // Hepsine tek tek dokun. her(nesne, sira) her dokunuşta çalışır (beklenmez)
   o.tekTek = (l, her, px = 120) => new Promise(res => { let n = 0; const kal = [...l]; ipucu(() => kal[0] && wp(kal[0])); girdi({ down(x, y) { const g = nearest(x, y, kal, px); if (!g) return; kal.splice(kal.indexOf(g), 1); sfx.good(); sparkle(wp(g).add(V(0, 0, .3)), 10); her?.(g, n++); if (!kal.length) { stop(); wait(.8).then(res); } } }); });
   // Doğruyu seç. yanlis(nesne) içinde ne olduğunu nazikçe söyleyin; iki yanlıştan sonra doğrusu zıplar
-  o.sec = (l, dogru, yanlis, px = 130) => new Promise(res => { let y0 = 0; ipucu(() => { const d = l.find(dogru); return d && wp(d).add(V(0, .2, .3)); }); girdi({ down(x, y) { const g = nearest(x, y, l, px); if (!g) return; if (dogru(g)) { stop(); sfx.good(); sparkle(wp(g).add(V(0, .3, .4)), 18); hop(g, .3); res(g); } else { K.idle.help = K.time.t + 6; sfx.nope(); wiggle(g, .14); yanlis?.(g); if (++y0 > 1) hop(l.find(dogru), .35); } } }); });
+  o.sec = (l, dogru, yanlis, px = 130) => new Promise(res => { let y0 = 0, sg, st = -9; ipucu(() => { const d = l.find(dogru); return d && wp(d).add(V(0, 0, .3)); }); girdi({ down(x, y) { let q = K.hit(x, y, l)?.object; while (q && !l.includes(q)) q = q.parent; const g = q || nearest(x, y, l, px); if (!g) return; if (dogru(g)) { stop(); sfx.good(); sparkle(wp(g).add(V(0, .3, .4)), 18); hop(g, .3); res(g); } else { K.idle.help = K.time.t + 6; sfx.nope(); wiggle(g, .14); if (g !== sg || K.time.t - st > 1.6) { sg = g; st = K.time.t; yanlis?.(g); } if (++y0 > 1) hop(l.find(dogru), .35); } } }); });
   // Sürükle bırak: parcalar[i].userData.key ile yuvalar {key, pos(ebeveyne göre)} eşleşir. ad(key) söylenecek ses kimliği
-  o.tasi = ({ kok, parcalar, yuvalar, ad, oldu, R = .9, ...ek }) => match({ parent: kok, items: parcalar, slots: yuvalar, say: ad, onPlace: oldu, R, snapZ: ek.snapZ ?? .1, lift: ek.lift ?? .5, ...ek }).then(() => stop());
+  o.tasi = ({ kok, parcalar, yuvalar, ad, oldu, R = .9, ...ek }) => match({ parent: kok, items: parcalar, slots: yuvalar, say: ad, onPlace: oldu, R, snapZ: ek.snapZ ?? .1, lift: ek.lift ?? .5, ...ek }).then(() => { stop(); return sus(); });
   // Basılı tut: sn saniye dolunca biter, bırakınca kaldığı yerde bekler. adim(k) 0-1
   o.basili = (g, sn, adim, { px = 150, birak } = {}) => new Promise(res => { let k = 0, bas = false; ipucu(() => bas ? null : Object.assign(wp(g), { tut: 1 })); girdi({ down(x, y) { bas = !!nearest(x, y, [g], px); if (bas) sfx.pick(); }, up() { if (bas) birak?.(k); bas = false; }, cancel() { bas = false; } }); const b = every(dt => { if (!bas) return; K.idle.t = 0; k = Math.min(1, k + dt / sn); adim?.(k, dt); if (k >= 1) { b(); stop(); sfx.good(); res(); } }); });
   // Parmağını gezdir: nesnenin yakınında toplam yol (ekran genişliğinin katı) dolunca biter. adim(k, dx, dy)
-  o.surt = (g, yol, adim, { px = 190, yon } = {}) => new Promise(res => { let k = 0, a = null; ipucu(() => { const p = wp(g); return yon === 'y' ? { from: p.clone().add(V(0, .7, 0)), to: p.clone().add(V(0, -.7, 0)) } : { from: p.clone().add(V(-.8, 0, 0)), to: p.clone().add(V(.8, 0, 0)) }; }); girdi({ down(x, y) { a = [x, y]; }, move(x, y) { if (!a) return; const q = toScreen(wp(g)); if (Math.hypot(q.x - x, q.y - y) > px * Math.max(1, Math.min(innerWidth, innerHeight) / 700)) { a = [x, y]; return; } const dx = (x - a[0]) / innerWidth, dy = (y - a[1]) / innerWidth; a = [x, y]; k = Math.min(1, k + Math.hypot(dx, dy) / yol); adim?.(k, dx, dy); if (k >= 1) { stop(); sfx.good(); res(); } }, up() { a = null; }, cancel() { a = null; } }); });
+  o.surt = (g, yol, adim, { px = 190, yon } = {}) => new Promise(res => { let k = 0, a = null; ipucu(() => { const p = wp(g); return yon === 'y' ? { from: p.clone().add(V(0, .7, 0)), to: p.clone().add(V(0, -.7, 0)) } : { from: p.clone().add(V(-.8, 0, 0)), to: p.clone().add(V(.8, 0, 0)) }; }); girdi({ down(x, y) { a = [x, y]; const q = toScreen(wp(g)); if (Math.hypot(q.x - x, q.y - y) < px) { k = Math.min(.95, k + .06); adim?.(k, .02, 0); } }, move(x, y) { if (!a) return; const q = toScreen(wp(g)); if (Math.hypot(q.x - x, q.y - y) > px * Math.max(1, Math.min(innerWidth, innerHeight) / 700)) { a = [x, y]; return; } const dx = (x - a[0]) / innerWidth, dy = (y - a[1]) / innerWidth; a = [x, y]; k = Math.min(1, k + Math.hypot(dx, dy) / yol); adim?.(k, dx, dy); if (k >= 1) { stop(); sfx.good(); res(); } }, up() { a = null; }, cancel() { a = null; } }); });
 
   // ---------- Masal sonu: gökten üç elma ----------
   o.ucElma = async dost => {
     kolKapa(); o.poz('cheer'); await o.odak([P.x, P.y + 1.9, 0], 7, 5); instruct('m_elma'); const E = [-1.75, 0, 1.75].map((x, i) => { const g = elma(); o.ekle(g, P.x + x, P.y + 7 + i * .9, 1.1); g.userData.i = i; anim(1.6 + i * .3, k => { g.position.y = P.y + 7 + i * .9 + (3.35 - 7 - i * .9) * k; g.rotation.z = Math.sin(k * 9) * .25 * (1 - k); }, ease.bounce); return g; }); await wait(2.3); o.poz('idle');
-    const al = [() => V(P.x + .3, P.y + 1.2, .5), () => Kb.position.clone().add(V(.1, .9, .5)), () => dost ? wp(dost).add(V(0, .8, .5)) : V(P.x + 2.4, P.y + .4, .6)]; await o.tekTek(E, (g, n) => { cue('n' + (n + 1)); arc(g, al[n](), .6, .7); }, 130); o.poz('cheer'); K.confetti(); sfx.win(); await tell('m_elma_son'); o.poz('idle');
+    const al = [() => V(P.x + .3, P.y + 1.2, .5), () => Kb.position.clone().add(V(.5, .45, .5)), () => dost ? dost.userData.elma || wp(dost).add(V(0, .8, .5)) : V(P.x + 2.4, P.y + .4, .6)]; await o.tekTek(E, (g, n) => { cue('n' + (n + 1)); arc(g, al[n](), .6, .7); }, 130); o.poz('cheer'); K.confetti(); sfx.win(); await tell('m_elma_son'); o.poz('idle');
   };
   return o;
 }

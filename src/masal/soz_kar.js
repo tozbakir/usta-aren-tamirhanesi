@@ -1,3 +1,25 @@
+// Karlar Ülkesi: kışın ne giyeriz, bedenimizin neresine takarız, yüzümüzde neler var
 export default {
-  kar_ad: 'Karlar Ülkesi!', kar_giris: 'Karlar Ülkesi.'
+  kar_ad: 'Karlar Ülkesi!', kar_giris: 'Karlar Ülkesi’nde her yer bembeyazmış. Hava da çok soğukmuş! Hadi gidelim!',
+  ka_yuru: 'Gideceğimiz yere dokun, karda yürüyelim!',
+  ka_soguk: 'Brr! Hava çok soğuk! Sıkı giyinelim, üşümeyelim.',
+  ka_bere_sor: 'Kışın başımıza bere takarız. Bere hangisi? Ona dokun!', ka_bere_oldu: 'Bere başa takılır. Oh, başın sıcacık oldu!',
+  ka_atki_sor: 'Boynumuz da üşümesin. Atkı hangisi?', ka_atki_tak: 'Atkı boyna takılır. Atkıyı boynuna götür!', ka_atki_oldu: 'Atkı boynunda! Çok yakıştı!',
+  ka_eldiven_sor: 'Ellerin üşümüş! Ellerine ne giyelim?', ka_eldiven_tak: 'Evet, eldiven! Eldivenleri ellerine götür!', ka_eldiven_oldu: 'Eldivenler ellerinde! Artık üşümeyiz!',
+  ka_kediba: 'Bak, ben de atkımı taktım! Hadi yola çıkalım!',
+  ka_gozluk: 'Bu güneş gözlüğü. Onu yazın, güneşte takarız.', ka_simit: 'Bu deniz simidi. Onunla yazın denizde yüzeriz.', ka_terlik: 'Bu terlik. Karda terlik giyersek ayağımız üşür.',
+  ka_bu_bere: 'Bu bere. Bere başa takılır.', ka_bu_atki: 'Bu atkı. Atkı boyna takılır.', ka_bu_eldiven: 'Bu eldiven. Eldiven ele giyilir.',
+  ka_top1: 'Kardan adam yapalım! Kar topunu parmağınla yuvarla, büyüsün!', ka_top2: 'Kocaman oldu! Şimdi başını yapalım. Bunu da yuvarla!',
+  ka_yuz: 'Yüzümüzde neler var? Önce senin yüzüne bakalım.', ka_goz: 'İki göz!', ka_burun: 'Bir burun!', ka_agiz: 'Bir ağız!',
+  ka_yuz_yap: 'Kardan adamın yüzünü de yapalım. Gözleri, burnu, ağzı yerlerine götür!',
+  ka_t_goz: 'Bu göz. Gözümüzle görürüz!', ka_t_burun: 'Bu burun. Burnumuzla koklarız!', ka_t_agiz: 'Bu ağız. Ağzımızla güleriz!',
+  ka_canli: 'Merhaba! Ben Kardan Adam! Yüzümü yaptığın için teşekkür ederim!',
+  ka_burun_sor: 'Benim burnum nerede? Burnuma dokun!', ka_burun_oldu: 'Hapşu! Buldun! İşte burnum, havuçtan!', ka_agiz_sor: 'Peki ağzım nerede? Ağzıma dokun!', ka_agiz_oldu: 'Evet, ağzım! Bak, kocaman gülüyorum!',
+  ka_bu_goz: 'Bu benim gözüm.', ka_bu_burun: 'Bu benim burnum.', ka_bu_agiz: 'Bu benim ağzım.',
+  ka_kizak: 'Hadi kızağa binelim! Sıkı tutun!', ka_kay: 'Kayıyoruz! Dokun, kızak zıplasın!', ka_kay2: 'Yaşasın! Yıldızlara zıpla!', ka_kay_son: 'Harika kaydık!',
+  ka_buz: 'Buzların üstünden zıplayarak geçelim!',
+  ka_pen: 'Bak, minik bir penguen! Çok üşümüş, titriyor.', ka_isit: 'Parmağını penguenin üstünde tut, ona sarılalım!', ka_isindi: 'Oh, minik penguen ısındı!',
+  ka_pen_giy: 'Bir daha üşümesin. Başına ne takalım?', ka_pen_tak: 'Evet, bere! Bereyi başına götür!', ka_pen_oldu: 'Bere başında! Minik penguen artık üşümez.',
+  ka_anne: 'Şimdi annesini bulalım. Gel bizimle minik penguen!', ka_kavustu: 'İşte annesi! Kavuştular, sımsıkı sarıldılar!',
+  ka_son: 'Bak, gökyüzünde kuzey ışıkları dans ediyor! Ne kadar güzel!'
 };

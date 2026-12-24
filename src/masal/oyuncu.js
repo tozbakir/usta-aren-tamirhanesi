@@ -36,7 +36,9 @@ export function masalAren({ pelerin = true } = {}) {
 
 export function masalKediba() {
   const g = makeKediba(), u = g.userData, base = u.tick, b = g.children[0], ayak = b.children.filter(c => c.isGroup && Math.abs(c.position.y - .47) < .02), on = ayak.filter(c => c.position.z > -.2), arka = ayak.filter(c => c.position.z <= -.2);
-  sikistir(g, [...u.yuz[0], u.yuz[1]]); Object.assign(u, { hiz: 0, hava: false, yuz: false, faz: 0, kafa: u.kafa });
+  sikistir(g, [...u.yuz[0], u.yuz[1]]); u.yuz[0].forEach(e => sikistir(e.userData.ball));
+  // Binlerce tüyün gölgesi yerine tüyün içinde kalan iki sade küre gölge düşürür
+ Object.assign(u, { hiz: 0, hava: false, yuz: false, faz: 0, kafa: u.kafa });
   u.tick = (dt, t) => {
     base(dt, t); const h = u.hiz; if (h < .05 && !u.hava && !u.yuz) { arka.forEach(l => { l.rotation.x *= .8; }); return; } u.faz += dt * 13 * Math.max(h, .4); const s = Math.sin(u.faz);
     if (u.hava) { on.forEach(l => { l.rotation.x = -1; }); arka.forEach(l => { l.rotation.x = .95; }); } else { on.forEach((l, i) => { l.rotation.x = s * .75 * (i ? 1 : -1); }); arka.forEach((l, i) => { l.rotation.x = s * .75 * (i ? -1 : 1); }); b.position.y += Math.abs(s) * .05; }
