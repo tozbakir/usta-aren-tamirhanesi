@@ -71,7 +71,7 @@ function map(to) {
   const lay = () => { if (state.screen !== 'harita') return; for (const p of pads) { const s = toScreen(p.getWorldPosition(V(0, 0, 0)).add(V(0, -.35, 1.35))); p.userData.e.style.transform = `translate(-50%,-50%) translate(${s.x}px,${s.y}px)`; } }; K.scope.onUpdate(lay); if (nx < 99) { const g = pads[nx - Q.a]; K.scope.onUpdate((d, t) => { g.userData.v.position.y = Math.max(0, Math.sin(t * 4)) * .22; }); }
   K.scope.hint = () => pads[nx < 99 ? nx - Q.a : 0].getWorldPosition(V(0, 0, 0)).add(V(0, .5, 0)); let go = false; K.scope.input = { down(x, y) { if (go) return; const p = nearest(x, y, pads, 130); if (!p) return; if (!p.userData.open) { sfx.nope(); K.wiggle(p, .1); instruct('kilitli'); return; } go = true; sfx.good(); hop(p, .6); wait(.45).then(() => chapter(p.userData.i, save.adim[CH[p.userData.i].id] || 0)); } };
   if (Object.keys(save.done).length) btn('garajim gecici', `<img src="${thumbs.garaj || ''}" alt="">`, () => myGarage(), 'Garajım'); parentBtn();
-  const nav = (d, cls, ad) => { const j = page + d; if (j < 0 || j >= ISLES.length) return; const b = btn('ok gecici ' + cls, ICON.play, () => map(j), ad); if (nx === 99 && ISLES.some((q, m) => (m - page) * d > 0 && nextIn(q) !== 99)) b.classList.add('cagir'); }; nav(-1, 'sol', 'Önceki ada'); nav(1, 'sagok', 'Sonraki ada'); const dt = document.createElement('div'); dt.className = 'adalar gecici'; dt.innerHTML = ISLES.map((_, j) => `<i class="${j === page ? 'simdi' : ''}"></i>`).join(''); $('#arayuz').append(dt);
+  const nav = (d, cls, ad) => { const j = page + d; if (j < 0 || j >= ISLES.length) return; const b = btn('ok ada gecici ' + cls, `<img src="${adaResmi(CH[ISLES[j].a].id)}" alt="">` + ICON.play, () => map(j), ad); if (nx === 99 && ISLES.some((q, m) => (m - page) * d > 0 && nextIn(q) !== 99)) b.classList.add('cagir'); }; nav(-1, 'sol', 'Önceki ada'); nav(1, 'sagok', 'Sonraki ada'); const dt = document.createElement('div'); dt.className = 'adalar gecici'; dt.innerHTML = ISLES.map((_, j) => `<i class="${j === page ? 'simdi' : ''}"></i>`).join(''); $('#arayuz').append(dt);
   if (CH.every((_, i) => isDone(i)) && save.trophy !== CH.length) { save.trophy = CH.length; store(); K.confetti(); sfx.win(); tell('tebrik'); } else instruct('harita');
 }
 
@@ -86,6 +86,7 @@ async function chapter(i, from = 0) {
   state.step = ch.adim.length; justDone = !isDone(i); page = isleOf(i); if (!ch.ev) { await fade(true); hush(); const s = newScope(); live(v); delete f.baseY; v.rotation.set(0, 0, 0); for (const w of f.wheels) w.userData.flat(0); fade(false); } else await G.viewAll(v); await ch.son(c); G.stop();
   const ilk = !save.done[ch.id]; save.done[ch.id] = true; delete save.adim[ch.id]; store(); UI.steps(N, N); await tell(ch.id + '_son'); await reward(i, ilk);
 }
+const adaResmi = id => thumbs['ada_' + id] ||= (() => { const v = M.makeVehicle(id); v.rotation.y = -.7; v.userData.tick(.01, 0); return UI.snap(v, [0, .15, 1], 4.9, 1.5, 200); })();
 const baked = new Map(); // harita için tek parçaya indirilmiş araçlar
 const fade = on => { const e = $('#perde'); e.classList.toggle('acik', on); return new Promise(r => { const s = K.scope; setTimeout(() => K.scope === s && r(), 420); }); };
 async function reward(i, ilk = true) {
@@ -120,7 +121,7 @@ function panel() {
 async function boot() {
   try { await Promise.race([Promise.all([document.fonts.load('800 40px "Baloo 2"', 'Aş1'), document.fonts.load('600 20px "Baloo 2"', 'Aş1')]), new Promise(r => setTimeout(r, 2500))]); } catch (_) {}
   K.onLost.f = () => { try { if (state.screen === 'bolum') sessionStorage.setItem('devam', JSON.stringify([state.i, state.step || 0])); } catch (_) {} }; UI.init(); UI.shotRobot(); for (const k of ACC) { const a = M.ACC[k](); thumbs[k] = UI.snap(a, [.5, .35, 1], 1.55, .32, 160); } { const v = M.makeVehicle('canavar'); v.rotation.y = -.7; v.userData.tick(.01, 0); thumbs.garaj = UI.snap(v, [0, .15, 1], 4.7, 1.6, 200); }
-  title(); K.start(); $('#yukleniyor').classList.add('bitti'); if ('serviceWorker' in navigator && isSecureContext && /^http/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
+  title(); K.start(); $('#yukleniyor').classList.add('bitti'); if ('serviceWorker' in navigator && isSecureContext && /^http/.test(location.protocol)) { const sw = navigator.serviceWorker; sw.register('sw.js', { updateViaCache: 'none' }).then(r => { const sor = () => r.update().catch(() => {}); sor(); addEventListener('visibilitychange', () => document.hidden || state.screen === 'bolum' || sor()); return sw.ready; }).then(r => setTimeout(() => r.active.postMessage('sesler'), 4000)).catch(() => {}); }
 }
 boot().catch(e => { $('#yukleniyor').textContent = 'Oyun açılamadı. Sayfayı yenileyin.'; console.error(e); });
 // Otomatik test kancası
