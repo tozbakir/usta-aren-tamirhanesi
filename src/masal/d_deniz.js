@@ -118,7 +118,7 @@ export default {
     // Balık sürüsü (tek çizim)
     const bg = mergeGeometries([boya(top(.22, 10, 8).scale(1.35, .85, .5), 0xffffff, 0xffffff), boya(new THREE.ConeGeometry(.17, .26, 8).rotateZ(-1.571).scale(1, 1, .3).translate(-.36, 0, 0), 0xffffff), boya(top(.045, 6, 5).translate(.17, .05, .095), 0x33313c), boya(top(.045, 6, 5).translate(.17, .05, -.095), 0x33313c)]), sr = new THREE.InstancedMesh(bg, renkli, 30), mx = new THREE.Matrix4(), qt = new THREE.Quaternion(), eu = new THREE.Euler(), oc = V(1, 1, 1), ob = V(1.15, 1.15, 1.15); sr.frustumCulled = false; sr.castShadow = false; for (let i = 0; i < 30; i++) sr.setColorAt(i, c.set([0xf8c08c, 0xf3a9b4, 0xc9b6ea][i / 10 | 0])); o.r.add(sr);
     // Baloncuk başlıklar
-    o.basliklar = [baloncuk(.86, o.aren.userData.head, [0, .1, .06]), baloncuk(.78, o.kediba.userData.kafa, [0, .08, .02])]; o.kediba.userData.yuz = true;
+    o.basliklar = [baloncuk(1, o.aren.userData.head, [0, .15, .03]), baloncuk(.78, o.kediba.userData.kafa, [0, .08, .02])]; o.kediba.userData.yuz = true;
     const de = k => { if (!talk.on) cue(k); }; // sürpriz sözü yönergeyi kesmez
     // 1. durak: anneler
     o.canlilar = []; const can = g => { o.canlilar.push(g); return g; };

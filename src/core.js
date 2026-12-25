@@ -38,7 +38,7 @@ class Scope {
   onUpdate(f) { this.updates.add(f); return () => this.updates.delete(f); }
 }
 // userData.ortak işaretli geometri sahneler arasında paylaşılır, ekran kartında kalır
-const free = o => o.traverse(q => { if (q.isInstancedMesh) q.dispose(); if (!q.geometry?.userData.ortak) q.geometry?.dispose(); if (q.material?.map && q.material.toneMapped === false) q.material.map.dispose(); });
+const free = o => o.traverse(q => { if (q.isInstancedMesh) q.dispose(); if (q.isSkinnedMesh) q.skeleton.dispose(); if (!q.geometry?.userData.ortak) q.geometry?.dispose(); if (q.material?.map && q.material.toneMapped === false) q.material.map.dispose(); });
 export const discard = o => { o.removeFromParent(); free(o); };
 // Aynı köşeleri bir kez sakla (bit bit karşılaştırır, görüntü değişmez): bellek ve yükleme üçte bire iner
 export function dizinle(g) {
