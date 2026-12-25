@@ -10,7 +10,7 @@ const bes = r => { const g = new THREE.SphereGeometry(1, 40, 4, 0, 6.2832, 0, 1)
 // Futbol topu: beyaz küre, koyu beşgenler
 export function futbol(r = 1, m = white, bos = null) {
   const g = new THREE.Group(), k = mat(0x3a3f55, { roughness: .5 }), q = new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), .36); sph(r, m, [0, 0, 0], null, g);
-  for (const d0 of IKO) { const d = d0.clone().applyQuaternion(q); if (bos && d.dot(bos) > .66) continue; const c = mesh(bes(r * 1.012), k, [0, 0, 0], null, g); c.quaternion.setFromUnitVectors(V(0, 1, 0), d); }
+  for (const d0 of IKO) { const d = d0.clone().applyQuaternion(q); if (bos && d.dot(bos) > .66) continue; const c = mesh(M.G('bes' + r, () => bes(r * 1.012)), k, [0, 0, 0], null, g); c.quaternion.setFromUnitVectors(V(0, 1, 0), d); }
   return g;
 }
 export function basket(r = 1) { const g = new THREE.Group(), k = mat(0x5a3528, { roughness: .8 }); sph(r, mat(0xf0813a, { roughness: .75 }), [0, 0, 0], null, g); for (const a of [[0, 0, 0], [1.571, 0, 0], [0, 1.571, 0]]) tor(r * .995, r * .03, k, [0, 0, 0], a, g); return g; }

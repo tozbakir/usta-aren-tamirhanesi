@@ -61,7 +61,7 @@ export const LINES = {
   zz_dondurma: 'Dondurma soğuk!',
   zz_kardan: 'Kardan adam soğuk!',
   trafik_dogru: 'Evet! Kırmızıda dururuz, yeşilde geçeriz!',
-  merhaba: 'Merhaba Usta Aren! Ben Kediba, senin yardımcınım. Tamirhaneyi açalım mı?',
+  merhaba: 'Merhaba Usta Aren! Ben Kediba, senin yardımcınım. Hadi oynayalım!',
   harita: 'Hangi arkadaşımıza yardım edelim?', kilitli: 'Önce sıradaki arkadaşımıza yardım edelim.',
   kamyon_giris: 'Bu Tonton Kamyon. Meyve taşırken çamura batmış, lastiği de inmiş. Hadi ona yardım edelim!', kamyon_son: 'Yaşasın! Tonton Kamyon meyveleri yetiştirdi. Teşekkürler Usta Aren!',
   kepce_giris: 'Bu Kepçik. Parçaları dağılmış, kolunu oynatamıyor. Hadi onu toparlayalım!', kepce_son: 'Harika! Kepçik yolu açtı. Çok güzel saydın Usta Aren!',

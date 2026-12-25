@@ -32,6 +32,18 @@
 
 Oyuncağın adı **Kediba** (oyundaki yardımcı) tek kelimedir, ğ ile yazılmaz.
 
+## Masal dünyası
+Açılışta çocuk iki dünyadan birini seçer: **tamirhane** ya da **masal dünyası**. Masal dünyasında Aren ve oyuncak kedisi Kediba, sihirli kitaptaki masallarda dolaşır. Dokunulan yere yürünür, uçurumda tek dokunuşla karşıya zıplanır; düşme, süre ve kaybetme yoktur.
+
+| Masal | Öğrettiği |
+|---|---|
+| Üç Ayıcık Ormanı | büyük, orta, küçük; nazik davranma |
+| Sihirli Fasulye | büyüme sırası, bire bir sayma, yukarı-aşağı |
+| Denizaltı Ülkesi | desen eşleştirme, yardımlaşma |
+| Karlar Ülkesi | havaya göre giyinme, yüzün parçaları |
+| Küçük Ejderha | duyguları tanıma, derin nefesle sakinleşme, nezaket |
+| Dinozor Vadisi | yüksek-alçak, uzun-kısa, anne-yavru |
+
 ## Çalıştırma
 `index.html` tarayıcıda açılır; ek kurulum gerekmez. Ayarlar (zorluk, ses, kilitler, sıfırlama) için sağ üstteki çarka 1,5 saniye basılı tutun.
 
@@ -39,8 +51,8 @@ Oyuncağın adı **Kediba** (oyundaki yardımcı) tek kelimedir, ğ ile yazılma
 ```
 npm install
 npm run build                    # src/ -> oyun.js ve sw.js
-pip install edge-tts && python3 tools/seslendir.py   # src/lines.js -> voices/
+pip install edge-tts && python3 tools/seslendir.py   # src/lines.js ve src/masal/soz_*.js -> voices/
 ```
-Kaynaklar `src/` içindedir: `core` (çizim, kamera, dokunma), `physics`, `models`, `models2`, `models3`, `kediba`, `aren`, `audio`, `games`, `games2`, `games3`, `games4` (tamir oyunları), `finals`, `finals2`, `finals3` (bölüm sonları), `main` (akış). `oyun.js` ve `sw.js` üretilir, elle düzenlenmez.
+Kaynaklar `src/` içindedir: `core` (çizim, kamera, dokunma), `physics`, `models`, `models2`, `models3`, `kediba`, `aren`, `audio`, `games`, `games2`, `games3`, `games4` (tamir oyunları), `finals`, `finals2`, `finals3` (bölüm sonları), `main` (akış). Masal dünyası `src/masal/` içindedir: `motor` (platform oyunu), `oyuncu` (Aren ve Kediba), `dekor`, `index` (dünya seçimi, kitap), `d_*` (masallar), `soz_*` (sözleri). `oyun.js` ve `sw.js` üretilir, elle düzenlenmez.
 
 Kullanılanlar: three.js (MIT), cannon-es (MIT), Baloo 2 yazı tipi (OFL), Edge TTS "Emel" sesi.

@@ -18,7 +18,7 @@ export function makeWorld({ g = 17, friction = .5, bounce = .25 } = {}) {
     shift: 0, // yol kayması: cisimler yol çerçevesinde, çizim ekran çerçevesinde
     before: null
   };
-  K.scope.onUpdate(dt => { acc = Math.min(acc + dt, .1); while (acc >= H) { api.before?.(H); w.step(H); acc -= H; } for (const { mesh, b } of list) { mesh.position.set(b.position.x - api.shift, b.position.y, b.position.z); mesh.quaternion.copy(b.quaternion); } });
+  K.scope.onUpdate(dt => { acc = Math.min(acc + dt, .1); while (acc > H - 1e-6) { api.before?.(H); w.step(H); acc -= H; } for (const { mesh, b } of list) { mesh.position.set(b.position.x - api.shift, b.position.y, b.position.z); mesh.quaternion.copy(b.quaternion); } });
   return api;
 }
 // Kasanın yerel koordinatlarında taban, dört duvar ve görünmez kapak

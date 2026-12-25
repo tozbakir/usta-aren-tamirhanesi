@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""src/lines.js içindeki metinleri voices/ klasörüne seslendirir (Edge TTS, Emel; anahtar gerekmez).
+"""src/lines.js ve src/masal/soz_*.js içindeki metinleri voices/ klasörüne seslendirir (Edge TTS, Emel; anahtar gerekmez).
 Kurulum: pip install edge-tts   Kullanım: python3 tools/seslendir.py
 Yalnızca yeni ya da değişen cümleler üretilir."""
 import asyncio, hashlib, json, os, re, pathlib
 import edge_tts
 root = pathlib.Path(__file__).resolve().parent.parent; out = root / 'voices'; out.mkdir(exist_ok=True)
-lines = dict(re.findall(r"(\w+): '([^']+)'", (root / 'src/lines.js').read_text('utf8')))
+lines = {}
+for f in [root / 'src/lines.js', *sorted((root / 'src/masal').glob('soz_*.js'))]: lines.update(re.findall(r"(\w+): '([^']+)'", f.read_text('utf8')))
 mf = out / 'liste.json'; old = json.loads(mf.read_text()) if mf.exists() else {}
 VOICE, RATE, PITCH = 'tr-TR-EmelNeural', '-4%', '+12Hz'
 h = lambda t: hashlib.sha1(f'{VOICE}{RATE}{PITCH}{t}'.encode()).hexdigest()[:10]
